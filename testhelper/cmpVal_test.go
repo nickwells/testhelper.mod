@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-func TestStringFirstDiff(t *testing.T) {
+func TestRunesFirstDiff(t *testing.T) {
 	testCases := []struct {
 		ID
 		s1           string
@@ -44,7 +44,7 @@ func TestStringFirstDiff(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		fd := stringFirstDiff(tc.s1, tc.s2)
+		fd := runesFirstDiff([]rune(tc.s1), []rune(tc.s2))
 		DiffInt(t, tc.IDStr(), "firstDiff", fd, tc.expFirstDiff)
 	}
 }

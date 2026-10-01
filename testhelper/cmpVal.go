@@ -93,12 +93,9 @@ func DiffInt[T constraints.Integer](t *testing.T, id, name string,
 	return false
 }
 
-// stringFirstDiff returns the index of the first differing rune between act
-// and exp.
-func stringFirstDiff[S ~string](act, exp S) int {
-	actRunes := []rune(act)
-	expRunes := []rune(exp)
-
+// runesFirstDiff returns the index of the first differing rune between actRunes
+// and expRunes.
+func runesFirstDiff(actRunes, expRunes []rune) int {
 	for i, r := range actRunes {
 		if i >= len(expRunes) {
 			return i
@@ -116,32 +113,56 @@ func stringFirstDiff[S ~string](act, exp S) int {
 func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 	t.Helper()
 
-	const maxShownLen = 1000
+	actRunes := []rune(act)
+	expRunes := []rune(exp)
 
-	if len(exp) != len(act) {
-		t.Logf("\t: Lengths differ: expected %s: %4d\n", name, len(exp))
-		t.Logf("\t:                   actual %s: %4d\n", name, len(act))
+	if len(expRunes) != len(actRunes) {
+		t.Logf("\t: Lengths differ: expected %s: %4d\n", name, len(expRunes))
+		t.Logf("\t:                   actual %s: %4d\n", name, len(actRunes))
 	}
 
-	expExtra := ""
-	if len(exp) > maxShownLen {
-		expExtra = "..."
+	firstDiff := runesFirstDiff(actRunes, expRunes)
+
+	const contextLen = 25
+
+	startRune := firstDiff - contextLen
+	endRune := firstDiff + contextLen
+	prefix := "..."
+	actEnd, actSuffix := len(actRunes), ""
+	expEnd, expSuffix := len(expRunes), ""
+
+	if startRune <= 0 {
+		endRune -= startRune // start is negative so we add to the end
+		startRune = 0
+		prefix = ""
 	}
 
-	actExtra := ""
-	if len(act) > maxShownLen {
-		actExtra = "..."
+	if endRune < actEnd {
+		actEnd = endRune
+		actSuffix = "..."
 	}
 
-	t.Logf("\t: expected %s: %q\n", name, exp[:maxShownLen]+S(expExtra))
-	t.Logf("\t:   actual %s: %q\n", name, act[:maxShownLen]+S(actExtra))
+	if endRune < expEnd {
+		expEnd = endRune
+		expSuffix = "..."
+	}
 
-	t.Logf("\t: first difference at rune %d\n", stringFirstDiff(act, exp))
+	t.Logf("\t: expected %s: %q\n",
+		name,
+		prefix+string(expRunes[startRune:expEnd])+expSuffix)
+	t.Logf("\t:   actual %s: %q\n",
+		name,
+		prefix+string(actRunes[startRune:actEnd])+actSuffix)
+
+	t.Logf("\t: first difference is at rune %d\n", firstDiff)
 	t.Errorf("\t: %s is incorrect\n", name)
 }
 
 // DiffString compares the actual against the expected value and reports an
-// error if they differ.
+// error if they differ. It reports errors giving the character number of the
+// first difference.
+//
+// See also [DiffMultiLineString]
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffString[S ~string](t *testing.T, id, name string, act, exp S) bool {
