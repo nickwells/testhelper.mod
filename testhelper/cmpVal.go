@@ -116,8 +116,26 @@ func stringFirstDiff[S ~string](act, exp S) int {
 func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 	t.Helper()
 
-	t.Logf("\t: expected %s (length: %4d): %q\n", name, len(exp), exp)
-	t.Logf("\t:   actual %s (length: %4d): %q\n", name, len(act), act)
+	const maxShownLen = 1000
+
+	if len(exp) != len(act) {
+		t.Logf("\t: Lengths differ: expected %s: %4d\n", name, len(exp))
+		t.Logf("\t:                   actual %s: %4d\n", name, len(act))
+	}
+
+	expExtra := ""
+	if len(exp) > maxShownLen {
+		expExtra = "..."
+	}
+
+	actExtra := ""
+	if len(act) > maxShownLen {
+		actExtra = "..."
+	}
+
+	t.Logf("\t: expected %s: %q\n", name, exp[:maxShownLen]+S(expExtra))
+	t.Logf("\t:   actual %s: %q\n", name, act[:maxShownLen]+S(actExtra))
+
 	t.Logf("\t: first difference at rune %d\n", stringFirstDiff(act, exp))
 	t.Errorf("\t: %s is incorrect\n", name)
 }
