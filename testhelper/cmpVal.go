@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -171,6 +172,82 @@ func DiffString[S ~string](t *testing.T, id, name string, act, exp S) bool {
 	if act != exp {
 		t.Log(id)
 		reportStringDiff(t, name, act, exp)
+
+		return true
+	}
+
+	return false
+}
+
+// linesFirstDiff returns the line number of the first difference
+// between the two slices of lines.
+func linesFirstDiff(actLines, expLines []string) int {
+	for i, r := range actLines {
+		if i >= len(expLines) {
+			return i
+		}
+
+		if r != expLines[i] {
+			return i
+		}
+	}
+
+	return len(actLines)
+}
+
+// reportMultiLineStringDiff reports the difference between two multi-line
+// strings.
+func reportMultiLineStringDiff[S ~string](
+	t *testing.T, name string, act, exp S,
+) {
+	t.Helper()
+
+	actLines := strings.Split(string(act), "\n")
+	expLines := strings.Split(string(exp), "\n")
+
+	if len(expLines) != len(actLines) {
+		t.Logf("\t: line counts differ: expected %s: %4d\n",
+			name, len(expLines))
+		t.Logf("\t:                       actual %s: %4d\n",
+			name, len(actLines))
+	}
+
+	firstLineDiff := linesFirstDiff(actLines, expLines)
+
+	if firstLineDiff == len(actLines) {
+		t.Logf("\t: missing lines after line %d\n", firstLineDiff+1)
+		t.Errorf("\t: %s is incorrect\n", name)
+		return
+	}
+
+	if firstLineDiff == len(expLines) {
+		t.Logf("\t: extra lines after line %d\n", firstLineDiff+1)
+		t.Errorf("\t: %s is incorrect\n", name)
+		return
+	}
+
+	reportStringDiff(t,
+		fmt.Sprintf("%s: line %d", name, firstLineDiff+1),
+		actLines[firstLineDiff],
+		expLines[firstLineDiff])
+}
+
+// DiffMultiLineString compares the actual against the expected value and
+// reports an error if they differ. It reports errors giving the line number
+// of the first difference. Differences within the line are reported as for
+// DiffString.
+//
+// See also [DiffString]
+//
+// It returns true if the actual and expected values differ, false otherwise.
+func DiffMultiLineString[S ~string](
+	t *testing.T, id, name string, act, exp S,
+) bool {
+	t.Helper()
+
+	if act != exp {
+		t.Log(id)
+		reportMultiLineStringDiff(t, name, act, exp)
 
 		return true
 	}
