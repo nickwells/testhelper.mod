@@ -1,6 +1,7 @@
 package testhelper
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -28,11 +29,11 @@ func reportFloatDiff[T constraints.Float](t *testing.T, name string,
 ) {
 	t.Helper()
 
-	t.Logf("\t: expected %s: %5g\n", name, exp)
-	t.Logf("\t:   actual %s: %5g\n", name, act)
+	t.Logf("\t: expected %s: %.6g\n", name, exp)
+	t.Logf("\t:   actual %s: %.6g\n", name, act)
 
 	charCnt := len(name) + len("expected") + 1
-	t.Logf("\t: %*s: %5g\n", charCnt, "diff", math.Abs(float64(act-exp)))
+	t.Logf("\t: %*s: %.6g\n", charCnt, "diff", math.Abs(float64(act-exp)))
 	t.Errorf("\t: %s is incorrect\n", name)
 }
 
@@ -120,6 +121,9 @@ func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 	if len(expRunes) != len(actRunes) {
 		t.Logf("\t: Lengths differ: expected %s: %4d\n", name, len(expRunes))
 		t.Logf("\t:                   actual %s: %4d\n", name, len(actRunes))
+		t.Logf("\t:                 %*s: %4d\n",
+			len(name)+len("expected")+1, "diff",
+			len(actRunes)-len(expRunes))
 	}
 
 	firstDiff := runesFirstDiff(actRunes, expRunes)
@@ -195,6 +199,103 @@ func linesFirstDiff(actLines, expLines []string) int {
 	return len(actLines)
 }
 
+// detectNewlineOnlyDiffs returns a non-nil error if the lengths of the two
+// sets of lines differ by just one line and the last entry in either set is
+// the empty string
+func detectNewlineOnlyDiffs(actLines, expLines []string) error {
+	if len(expLines) == len(actLines)+1 {
+		if expLines[len(expLines)-1] == "" {
+			return errors.New("newline missing at the end of actual results")
+		}
+	}
+
+	if len(actLines) == len(expLines)+1 {
+		if actLines[len(actLines)-1] == "" {
+			return errors.New("extra newline at the end of actual results")
+		}
+	}
+
+	return nil
+}
+
+// hasTrailingNewline returns true if the last string in the slice is an
+// empty string, false otherwise. An empty slice yields false.
+//
+// Note that splitting a string on newlines will give an empty string at the
+// end if there is a trailing newline.
+func hasTrailingNewline(lines []string) bool {
+	ll := len(lines)
+
+	if ll == 0 {
+		return false
+	}
+
+	return lines[ll-1] == ""
+}
+
+// adjustLineCounts checks the line sets for missing terminal new lines and
+// returns the difference in adjusted line counts and a description of the
+// differences.
+func adjustLineCounts(actLines, expLines []string) (int, string) {
+	actCount := len(actLines)
+	expCount := len(expLines)
+	desc := ""
+
+	if hasTrailingNewline(actLines) && !hasTrailingNewline(expLines) {
+		expCount++
+		desc = ", actual ends with a newline, expected doesn't"
+	}
+
+	if hasTrailingNewline(expLines) && !hasTrailingNewline(actLines) {
+		actCount++
+		desc = ", expected ends with a newline, actual doesn't"
+	}
+
+	return expCount - actCount, desc
+}
+
+// firstDiffAfter checks to see if the first difference is at the end of the
+// set of passed lines
+func firstDiffAfter(firstDiff int, lines []string) bool {
+	if firstDiff == len(lines) {
+		return true
+	}
+
+	return hasTrailingNewline(lines) && firstDiff+1 == len(lines)
+}
+
+// diffIsMissingLines returns a non-nil error if the first difference is
+// either at the end of the actual lines or the expected lines.
+func diffIsMissingLines(firstDiff int, actLines, expLines []string) error {
+	lineCountDiff, extra := adjustLineCounts(actLines, expLines)
+
+	if lineCountDiff == 0 {
+		if extra != "" {
+			return errors.New("counts adjusted" + extra)
+		}
+
+		return nil
+	}
+
+	if firstDiffAfter(firstDiff, actLines) && lineCountDiff > 0 {
+		if lineCountDiff == 1 {
+			return errors.New("one more line expected" + extra)
+		}
+
+		return fmt.Errorf("%d more lines expected%s", lineCountDiff, extra)
+	}
+
+	if firstDiffAfter(firstDiff, expLines) && lineCountDiff < 0 {
+		if lineCountDiff == -1 {
+			return errors.New("one unexpected line" + extra)
+		}
+
+		return fmt.Errorf("%d unexpected lines%s", -lineCountDiff, extra)
+	}
+
+	return nil
+}
+
 // reportMultiLineStringDiff reports the difference between two multi-line
 // strings.
 func reportMultiLineStringDiff[S ~string](
@@ -210,26 +311,28 @@ func reportMultiLineStringDiff[S ~string](
 			name, len(expLines))
 		t.Logf("\t:                       actual %s: %4d\n",
 			name, len(actLines))
+		t.Logf("\t:                     %*s: %4d\n",
+			len(name)+len("expected")+1, "diff",
+			len(actLines)-len(expLines))
+
+		if err := detectNewlineOnlyDiffs(actLines, expLines); err != nil {
+			t.Logf("\t: %s", err)
+		}
 	}
 
-	firstLineDiff := linesFirstDiff(actLines, expLines)
+	firstDiff := linesFirstDiff(actLines, expLines)
 
-	if firstLineDiff == len(actLines) {
-		t.Logf("\t: missing lines after line %d\n", firstLineDiff+1)
+	if err := diffIsMissingLines(firstDiff, actLines, expLines); err != nil {
+		t.Logf("\t: %s", err)
 		t.Errorf("\t: %s is incorrect\n", name)
-		return
-	}
 
-	if firstLineDiff == len(expLines) {
-		t.Logf("\t: extra lines after line %d\n", firstLineDiff+1)
-		t.Errorf("\t: %s is incorrect\n", name)
 		return
 	}
 
 	reportStringDiff(t,
-		fmt.Sprintf("%s: line %d", name, firstLineDiff+1),
-		actLines[firstLineDiff],
-		expLines[firstLineDiff])
+		fmt.Sprintf("%s: line %d", name, firstDiff+1),
+		actLines[firstDiff],
+		expLines[firstDiff])
 }
 
 // DiffMultiLineString compares the actual against the expected value and
@@ -394,8 +497,8 @@ func DiffErr(t *testing.T, id, name string, act, exp error) bool {
 }
 
 // MaxReportedDiffs is the maximum number of differences that will be
-// shown when comparing slices using DiffSlice, DiffFloatSlice or
-// DiffStringSlice. If there are more differences then an elipsis (...)
+// shown when comparing slices using [DiffSlice], [DiffFloatSlice] or
+// [DiffStringSlice]. If there are more differences then an elipsis (...)
 // is printed and any remaining differences are suppressed.
 const MaxReportedDiffs = 5
 
@@ -434,7 +537,6 @@ func reportSliceLenDiff(t *testing.T, id, name string, act, exp int) bool {
 		t.Log(id)
 		t.Logf("\t: expected %s length: %4d\n", name, exp)
 		t.Logf("\t:   actual %s length: %4d\n", name, act)
-		t.Errorf("\t: %s is incorrect\n", name)
 
 		return true
 	}
@@ -443,20 +545,27 @@ func reportSliceLenDiff(t *testing.T, id, name string, act, exp int) bool {
 }
 
 // DiffSlice compares the actual against the expected value and reports
-// an error if they differ. At most MaxReportedDiffs are reported.
+// an error if they differ. At most [MaxReportedDiffs] are reported.
 //
 // It returns true if the actual and expected values differ, false otherwise.
+//
+// See also [DiffFloatSlice] and [DiffStringSlice].
 func DiffSlice[C comparable](t *testing.T, id, name string, act, exp []C) bool {
 	t.Helper()
 
-	if reportSliceLenDiff(t, id, name, len(act), len(exp)) {
-		return true
-	}
-
 	diffCount := 0
 
-	for i, v := range act {
-		if v != exp[i] {
+	if reportSliceLenDiff(t, id, name, len(act), len(exp)) {
+		diffCount++
+	}
+
+	commonEntries := min(len(act), len(exp))
+
+	for i := range commonEntries {
+		actV := act[i]
+		expV := exp[i]
+
+		if actV != expV {
 			diffCount++
 			if diffCount > MaxReportedDiffs {
 				reportMaxDiffsShown(t, diffCount)
@@ -467,9 +576,33 @@ func DiffSlice[C comparable](t *testing.T, id, name string, act, exp []C) bool {
 				t.Log(id)
 			}
 
-			t.Logf("\t: expected %s [%d]: %v\n", name, i, exp[i])
-			t.Logf("\t:   actual %s [%d]: %v\n", name, i, v)
+			t.Logf("\t: expected %s [%d]: %v\n", name, i, expV)
+			t.Logf("\t:   actual %s [%d]: %v\n", name, i, actV)
 		}
+	}
+
+	for i := range len(exp) - commonEntries { // range over -ve is a NOOP
+		diffCount++
+		if diffCount > MaxReportedDiffs {
+			reportMaxDiffsShown(t, diffCount)
+			continue
+		}
+
+		idx := commonEntries + i
+		expV := exp[idx]
+		t.Logf("\t:  missing %s [%d]: %v\n", name, idx, expV)
+	}
+
+	for i := range len(act) - commonEntries { // range over -ve is a NOOP
+		diffCount++
+		if diffCount > MaxReportedDiffs {
+			reportMaxDiffsShown(t, diffCount)
+			continue
+		}
+
+		idx := commonEntries + i
+		actV := act[idx]
+		t.Logf("\t:    extra %s [%d]: %v\n", name, idx, actV)
 	}
 
 	reportDiffCount(t, name, diffCount)
@@ -478,7 +611,7 @@ func DiffSlice[C comparable](t *testing.T, id, name string, act, exp []C) bool {
 }
 
 // DiffFloatSlice compares the actual against the expected value and reports
-// an error if they differ. At most MaxReportedDiffs are reported.
+// an error if they differ. At most [MaxReportedDiffs] are reported.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffFloatSlice[F constraints.Float](t *testing.T, id, name string,
@@ -486,14 +619,19 @@ func DiffFloatSlice[F constraints.Float](t *testing.T, id, name string,
 ) bool {
 	t.Helper()
 
-	if reportSliceLenDiff(t, id, name, len(act), len(exp)) {
-		return true
-	}
-
 	diffCount := 0
 
-	for i, v := range act {
-		if !almostEqual(v, exp[i], epsilon) {
+	if reportSliceLenDiff(t, id, name, len(act), len(exp)) {
+		diffCount++
+	}
+
+	commonEntries := min(len(act), len(exp))
+
+	for i := range commonEntries {
+		actV := act[i]
+		expV := exp[i]
+
+		if !almostEqual(actV, expV, epsilon) {
 			diffCount++
 			if diffCount > MaxReportedDiffs {
 				reportMaxDiffsShown(t, diffCount)
@@ -504,8 +642,32 @@ func DiffFloatSlice[F constraints.Float](t *testing.T, id, name string,
 				t.Log(id)
 			}
 
-			reportFloatDiff(t, fmt.Sprintf("%s [%d]", name, i), v, exp[i])
+			reportFloatDiff(t, fmt.Sprintf("%s [%d]", name, i), actV, expV)
 		}
+	}
+
+	for i := range len(exp) - commonEntries { // range over -ve is a NOOP
+		diffCount++
+		if diffCount > MaxReportedDiffs {
+			reportMaxDiffsShown(t, diffCount)
+			continue
+		}
+
+		idx := commonEntries + i
+		expV := exp[idx]
+		t.Logf("\t:  missing %s [%d]: %5g\n", name, idx, expV)
+	}
+
+	for i := range len(act) - commonEntries { // range over -ve is a NOOP
+		diffCount++
+		if diffCount > MaxReportedDiffs {
+			reportMaxDiffsShown(t, diffCount)
+			continue
+		}
+
+		idx := commonEntries + i
+		actV := act[idx]
+		t.Logf("\t:    extra %s [%d]: %5g\n", name, idx, actV)
 	}
 
 	reportDiffCount(t, name, diffCount)
@@ -514,7 +676,7 @@ func DiffFloatSlice[F constraints.Float](t *testing.T, id, name string,
 }
 
 // DiffStringSlice compares the actual against the expected value and reports
-// an error if they differ. At most MaxReportedDiffs are reported.
+// an error if they differ. At most [MaxReportedDiffs] are reported.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffStringSlice[S ~string](t *testing.T, id, name string,
@@ -522,14 +684,19 @@ func DiffStringSlice[S ~string](t *testing.T, id, name string,
 ) bool {
 	t.Helper()
 
-	if reportSliceLenDiff(t, id, name, len(act), len(exp)) {
-		return true
-	}
-
 	diffCount := 0
 
-	for i, s := range act {
-		if s != exp[i] {
+	if reportSliceLenDiff(t, id, name, len(act), len(exp)) {
+		diffCount++
+	}
+
+	commonEntries := min(len(act), len(exp))
+
+	for i := range commonEntries {
+		actV := act[i]
+		expV := exp[i]
+
+		if actV != expV {
 			diffCount++
 			if diffCount > MaxReportedDiffs {
 				reportMaxDiffsShown(t, diffCount)
@@ -540,8 +707,32 @@ func DiffStringSlice[S ~string](t *testing.T, id, name string,
 				t.Log(id)
 			}
 
-			reportStringDiff(t, fmt.Sprintf("%s [%d]", name, i), s, exp[i])
+			reportStringDiff(t, fmt.Sprintf("%s [%d]", name, i), actV, expV)
 		}
+	}
+
+	for i := range len(exp) - commonEntries { // range over -ve is a NOOP
+		diffCount++
+		if diffCount > MaxReportedDiffs {
+			reportMaxDiffsShown(t, diffCount)
+			continue
+		}
+
+		idx := commonEntries + i
+		expV := exp[idx]
+		t.Logf("\t:  missing %s [%d]: %s\n", name, idx, expV)
+	}
+
+	for i := range len(act) - commonEntries { // range over -ve is a NOOP
+		diffCount++
+		if diffCount > MaxReportedDiffs {
+			reportMaxDiffsShown(t, diffCount)
+			continue
+		}
+
+		idx := commonEntries + i
+		actV := act[idx]
+		t.Logf("\t:    extra %s [%d]: %s\n", name, idx, actV)
 	}
 
 	reportDiffCount(t, name, diffCount)
