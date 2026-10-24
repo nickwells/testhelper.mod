@@ -130,23 +130,23 @@ func TestLinesFirstDiff(t *testing.T) {
 		},
 		{
 			ID: MkID("diff 1, extra line - exp - no trailing newline"),
-			ExpErr: MkExpErr("one more line expected," +
+			ExpErr: MkExpErr("one more line expected at end," +
 				" actual ends with a newline, expected doesn't"),
 			act:          "hello\n",
 			exp:          "hello\nworld",
 			expFirstDiff: 1,
 		},
 		{
-			ID: MkID("diff 1, counts adjusted - exp"),
-			ExpErr: MkExpErr("counts adjusted," +
+			ID: MkID("diff 1, newline differences - exp"),
+			ExpErr: MkExpErr("newline differences," +
 				" actual ends with a newline, expected doesn't"),
 			act:          "hello\n",
 			exp:          "hello",
 			expFirstDiff: 1,
 		},
 		{
-			ID: MkID("diff 1, counts adjusted - expected"),
-			ExpErr: MkExpErr("counts adjusted," +
+			ID: MkID("diff 1, newline differences - expected"),
+			ExpErr: MkExpErr("newline differences," +
 				" expected ends with a newline, actual doesn't"),
 			act:          "hello",
 			exp:          "hello\n",
@@ -175,7 +175,7 @@ func TestLinesFirstDiff(t *testing.T) {
 		},
 		{
 			ID: MkID("diff 1, extra line - exp - no trailing newline"),
-			ExpErr: MkExpErr("one unexpected line," +
+			ExpErr: MkExpErr("one unexpected line at end," +
 				" expected ends with a newline, actual doesn't"),
 			act:          "hello\nworld",
 			exp:          "hello\n",
