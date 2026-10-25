@@ -33,7 +33,6 @@ func reportFloatDiff[T constraints.Float](t *testing.T, name string,
 
 	charCnt := len(name) + len("expected") + 1
 	t.Logf("\t: %*s: %.6g\n", charCnt, "diff", math.Abs(float64(act-exp)))
-	t.Errorf("\t: %s is incorrect\n", name)
 }
 
 // DiffFloat compares the actual against the expected value and reports an
@@ -48,6 +47,7 @@ func DiffFloat[T constraints.Float](t *testing.T, id, name string,
 	if !almostEqual(act, exp, epsilon) {
 		t.Log(id)
 		reportFloatDiff(t, name, act, exp)
+		t.Errorf("\t: %s is incorrect\n", name)
 
 		return true
 	}
@@ -464,6 +464,8 @@ func reportMissingOrExtraVals[T any](
 // increments the difference count and reports the length difference. It
 // returns the new diffCount.
 func cmpSliceLengths(t *testing.T, id, name string, act, exp int) int {
+	t.Helper()
+
 	diffCount := 0
 
 	if act != exp {
