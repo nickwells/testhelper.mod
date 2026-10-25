@@ -1,7 +1,6 @@
 package testhelper
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -115,18 +114,17 @@ func runesFirstDiff(actRunes, expRunes []rune) int {
 func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 	t.Helper()
 
+	const missing = "..."
+	const contextLen = 25
+
 	actRunes := []rune(act)
 	expRunes := []rune(exp)
 
-	reportLengthDiff(t, name, len(actRunes), len(expRunes))
-
 	firstDiff := runesFirstDiff(actRunes, expRunes)
-
-	const contextLen = 25
 
 	startRune := firstDiff - contextLen
 	endRune := firstDiff + contextLen
-	prefix := "..."
+	prefix := missing
 	actEnd, actSuffix := len(actRunes), ""
 	expEnd, expSuffix := len(expRunes), ""
 
@@ -136,25 +134,31 @@ func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 		prefix = ""
 	}
 
-	if endRune < actEnd {
+	if endRune < (actEnd - len(missing)) {
 		actEnd = endRune
-		actSuffix = "..."
+		actSuffix = missing
 	}
 
-	if endRune < expEnd {
+	if endRune < (expEnd - len(missing)) {
 		expEnd = endRune
-		expSuffix = "..."
+		expSuffix = missing
 	}
 
-	t.Logf("\t: expected %s: %q\n",
-		name,
-		prefix+string(expRunes[startRune:expEnd])+expSuffix)
-	t.Logf("\t:   actual %s: %q\n",
-		name,
-		prefix+string(actRunes[startRune:actEnd])+actSuffix)
+	expShowStr := prefix + string(expRunes[startRune:expEnd]) + expSuffix
+	actShowStr := prefix + string(actRunes[startRune:actEnd]) + actSuffix
 
-	t.Logf("\t: first difference is at rune %d\n", firstDiff)
-	t.Errorf("\t: %s is incorrect\n", name)
+	expLenStr := fmt.Sprintf("diff @ %d", firstDiff)
+	actLenStr := fmt.Sprintf("%*s", len(expLenStr), "")
+
+	if len(act) != len(exp) {
+		expLenStr += fmt.Sprintf(", length: %d", len(exp))
+		diff := len(act) - len(exp)
+		actLenStr += fmt.Sprintf("  length: %d [%+d]", len(act), diff)
+	}
+	lsl := max(len(expLenStr), len(actLenStr))
+
+	t.Logf("\t: expected %s: %-*s: %q\n", name, lsl, expLenStr, expShowStr)
+	t.Logf("\t:   actual %s: %-*s: %q\n", name, lsl, actLenStr, actShowStr)
 }
 
 // DiffString compares the actual against the expected value and reports an
@@ -170,169 +174,12 @@ func DiffString[S ~string](t *testing.T, id, name string, act, exp S) bool {
 	if act != exp {
 		t.Log(id)
 		reportStringDiff(t, name, act, exp)
+		t.Errorf("\t: %s is incorrect", name)
 
 		return true
 	}
 
 	return false
-}
-
-// linesFirstDiff returns the line number of the first difference
-// between the two slices of lines.
-func linesFirstDiff(actLines, expLines []string) int {
-	for i, r := range actLines {
-		if i >= len(expLines) {
-			return i
-		}
-
-		if r != expLines[i] {
-			return i
-		}
-	}
-
-	return len(actLines)
-}
-
-// detectNewlineOnlyDiffs returns a non-nil error if the lengths of the two
-// sets of lines differ by just one line and the last entry in either set is
-// the empty string
-func detectNewlineOnlyDiffs(actLines, expLines []string) error {
-	if len(expLines) == len(actLines)+1 {
-		if expLines[len(expLines)-1] == "" {
-			return errors.New("newline missing at the end of actual results")
-		}
-	}
-
-	if len(actLines) == len(expLines)+1 {
-		if actLines[len(actLines)-1] == "" {
-			return errors.New("extra newline at the end of actual results")
-		}
-	}
-
-	return nil
-}
-
-// hasTrailingNewline returns true if the last string in the slice is an
-// empty string, false otherwise. An empty slice yields false.
-//
-// Note that splitting a string on newlines will give an empty string at the
-// end if there is a trailing newline.
-func hasTrailingNewline(lines []string) bool {
-	ll := len(lines)
-
-	if ll == 0 {
-		return false
-	}
-
-	return lines[ll-1] == ""
-}
-
-// adjustLineCounts checks the line sets for missing terminal new lines and
-// returns the difference in adjusted line counts and a description of the
-// differences.
-func adjustLineCounts(actLines, expLines []string) (int, string) {
-	actCount := len(actLines)
-	expCount := len(expLines)
-	desc := ""
-
-	if hasTrailingNewline(actLines) && !hasTrailingNewline(expLines) {
-		expCount++
-		desc = ", actual ends with a newline, expected doesn't"
-	}
-
-	if hasTrailingNewline(expLines) && !hasTrailingNewline(actLines) {
-		actCount++
-		desc = ", expected ends with a newline, actual doesn't"
-	}
-
-	return expCount - actCount, desc
-}
-
-// firstDiffAfter checks to see if the first difference is at the end of the
-// set of passed lines
-func firstDiffAfter(firstDiff int, lines []string) bool {
-	if firstDiff == len(lines) {
-		return true
-	}
-
-	return hasTrailingNewline(lines) && firstDiff+1 == len(lines)
-}
-
-// diffIsMissingLines returns a non-nil error if the first difference is
-// either at the end of the actual lines or the expected lines.
-func diffIsMissingLines(firstDiff int, actLines, expLines []string) error {
-	lineCountDiff, extra := adjustLineCounts(actLines, expLines)
-
-	if lineCountDiff == 0 {
-		if extra != "" {
-			return errors.New("newline differences" + extra)
-		}
-
-		return nil
-	}
-
-	if firstDiffAfter(firstDiff, actLines) && lineCountDiff > 0 {
-		if lineCountDiff == 1 {
-			return fmt.Errorf("one more line expected at end%s", extra)
-		}
-
-		return fmt.Errorf("%d more lines expected%s at end",
-			lineCountDiff, extra)
-	}
-
-	if firstDiffAfter(firstDiff, expLines) && lineCountDiff < 0 {
-		if lineCountDiff == -1 {
-			return fmt.Errorf("one unexpected line at end%s", extra)
-		}
-
-		return fmt.Errorf("%d unexpected lines%s at end",
-			-lineCountDiff, extra)
-	}
-
-	return nil
-}
-
-// reportMultiLineStringDiff reports the difference between two multi-line
-// strings.
-func reportMultiLineStringDiff[S ~string](
-	t *testing.T, name string, act, exp S,
-) {
-	t.Helper()
-
-	actLines := strings.Split(string(act), "\n")
-	expLines := strings.Split(string(exp), "\n")
-
-	if len(expLines) != len(actLines) {
-		diff := len(actLines) - len(expLines)
-		if diff < 0 {
-			diff *= -1
-		}
-
-		t.Logf("\t: line counts differ: expected %s: %4d\n",
-			name, len(expLines))
-		t.Logf("\t:                       actual %s: %4d\n",
-			name, len(actLines))
-		t.Logf("\t:                     %*s: %4d\n",
-			len(name)+len("expected")+1, "diff", diff)
-
-		if err := detectNewlineOnlyDiffs(actLines, expLines); err != nil {
-			t.Logf("\t: %s", err)
-		}
-	}
-
-	firstDiff := linesFirstDiff(actLines, expLines)
-
-	if err := diffIsMissingLines(firstDiff, actLines, expLines); err != nil {
-		t.Logf("\t: %s", err)
-		t.Errorf("\t: %s is incorrect\n", name)
-
-		return
-	}
-
-	reportStringDiff(t,
-		fmt.Sprintf("%s: line %d", name, firstDiff+1),
-		actLines[firstDiff],
-		expLines[firstDiff])
 }
 
 // DiffMultiLineString compares the actual against the expected value and
@@ -349,10 +196,10 @@ func DiffMultiLineString[S ~string](
 	t.Helper()
 
 	if act != exp {
-		t.Log(id)
-		reportMultiLineStringDiff(t, name, act, exp)
-
-		return true
+		return DiffStringSlice(t,
+			id, name,
+			strings.Split(string(act), "\n"),
+			strings.Split(string(exp), "\n"))
 	}
 
 	return false
@@ -575,9 +422,14 @@ func reportMissingOrExtraVals[T any](
 		return diffCount
 	}
 
-	t.Logf("\t: %d %s values", rangeCount, missingOrExtra)
+	logFmt := "\t: %d %s values"
+	if rangeCount == 1 {
+		logFmt = "\t: %d %s value"
+	}
 
-	logFmt := "\t: %s [%d]: " + valFmt + "\n"
+	t.Logf(logFmt, rangeCount, missingOrExtra)
+
+	logFmt = "\t: %s [%d]: " + valFmt + "\n"
 
 	for i := range rangeCount {
 		diffCount = diffCountIncr(t, id, diffCount)
