@@ -114,8 +114,10 @@ func runesFirstDiff(actRunes, expRunes []rune) int {
 func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 	t.Helper()
 
-	const missing = "..."
-	const contextLen = 25
+	const (
+		missing    = "..."
+		contextLen = 25
+	)
 
 	actRunes := []rune(act)
 	expRunes := []rune(exp)
@@ -147,18 +149,19 @@ func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 	expShowStr := prefix + string(expRunes[startRune:expEnd]) + expSuffix
 	actShowStr := prefix + string(actRunes[startRune:actEnd]) + actSuffix
 
-	expLenStr := fmt.Sprintf("diff @ %d", firstDiff)
-	actLenStr := fmt.Sprintf("%*s", len(expLenStr), "")
+	expExtra := fmt.Sprintf("diff @ %d", firstDiff)
+	actExtra := fmt.Sprintf("%*s", len(expExtra), "")
 
 	if len(act) != len(exp) {
-		expLenStr += fmt.Sprintf(", length: %d", len(exp))
+		expExtra += fmt.Sprintf(", length: %d", len(exp))
 		diff := len(act) - len(exp)
-		actLenStr += fmt.Sprintf("  length: %d [%+d]", len(act), diff)
+		actExtra += fmt.Sprintf("  length: %d [%+d]", len(act), diff)
 	}
-	lsl := max(len(expLenStr), len(actLenStr))
 
-	t.Logf("\t: expected %s: %-*s: %q\n", name, lsl, expLenStr, expShowStr)
-	t.Logf("\t:   actual %s: %-*s: %q\n", name, lsl, actLenStr, actShowStr)
+	exl := max(len(expExtra), len(actExtra))
+
+	t.Logf("\t: expected %s: %-*s: %q\n", name, exl, expExtra, expShowStr)
+	t.Logf("\t:   actual %s: %-*s: %q\n", name, exl, actExtra, actShowStr)
 }
 
 // DiffString compares the actual against the expected value and reports an
