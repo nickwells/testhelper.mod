@@ -64,6 +64,42 @@ func intTypeHasStringer[T constraints.Integer](v T) bool {
 	return s != i
 }
 
+// intDigits returns the maximum digits needed to display the values given
+func intDigits[T constraints.Integer](v1, v2 T) int {
+	v1S := fmt.Sprintf("%d", v1)
+	v2S := fmt.Sprintf("%d", v2)
+
+	return max(len(v1S), len(v2S))
+}
+
+// reportIntDiff reports the difference between two integers
+func reportIntDiff[T constraints.Integer](t *testing.T, name string,
+	act, exp T) {
+	t.Helper()
+
+	var sAct, sExp string
+	if intTypeHasStringer(act) {
+		sAct = ` ("` + fmt.Sprint(act) + `")`
+		sExp = ` ("` + fmt.Sprint(exp) + `")`
+	}
+	digits := intDigits(act, exp)
+
+	t.Logf("\t: expected %s: %*d%s\n", name, digits, exp, sExp)
+	t.Logf("\t:   actual %s: %*d%s\n", name, digits, act, sAct)
+
+	charCnt := len(name) + len("expected") + 1
+
+	var diff T // T can be unsigned
+
+	if act > exp {
+		diff = act - exp
+	} else {
+		diff = exp - act
+	}
+
+	t.Logf("\t: %*s: %*d\n", charCnt, "diff", digits, diff)
+}
+
 // DiffInt compares the actual against the expected value and reports an
 // error if they differ.
 //
@@ -74,18 +110,8 @@ func DiffInt[T constraints.Integer](t *testing.T, id, name string,
 	t.Helper()
 
 	if act != exp {
-		var sAct, sExp string
-		if intTypeHasStringer(act) {
-			sAct = ` ("` + fmt.Sprint(act) + `")`
-			sExp = ` ("` + fmt.Sprint(exp) + `")`
-		}
-
 		t.Log(id)
-		t.Logf("\t: expected %s: %5d%s\n", name, exp, sExp)
-		t.Logf("\t:   actual %s: %5d%s\n", name, act, sAct)
-		charCnt := len(name) + len("expected") + 1
-		t.Logf("\t: %*s: %5d\n", charCnt, "diff",
-			int64(math.Abs(float64(act-exp))))
+		reportIntDiff(t, name, act, exp)
 		t.Errorf("\t: %s is incorrect\n", name)
 
 		return true
