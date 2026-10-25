@@ -414,13 +414,22 @@ func diffCountIncr(t *testing.T, id string, diffCount int) int {
 func reportMissingOrExtraVals[T any](
 	t *testing.T,
 	id, name string,
-	vals []T,
+	act, exp []T,
 	diffCount, commonEntries int,
-	missingOrExtra, valFmt string,
+	valFmt string,
 ) int {
 	t.Helper()
 
+	vals := act
+	missingOrExtra := "extra"
+
 	rangeCount := len(vals) - commonEntries
+	if rangeCount <= 0 {
+		vals = exp
+		missingOrExtra = "missing"
+	}
+
+	rangeCount = len(vals) - commonEntries
 	if rangeCount <= 0 {
 		return diffCount
 	}
@@ -451,6 +460,20 @@ func reportMissingOrExtraVals[T any](
 	return diffCount
 }
 
+// cmpSliceLengths compares the supplied lengths and if they differ it
+// increments the difference count and reports the length difference. It
+// returns the new diffCount.
+func cmpSliceLengths(t *testing.T, id, name string, act, exp int) int {
+	diffCount := 0
+
+	if act != exp {
+		diffCount = diffCountIncr(t, id, diffCount)
+		reportLengthDiff(t, name, act, exp)
+	}
+
+	return diffCount
+}
+
 // DiffSlice compares the actual against the expected value and reports
 // an error if they differ. At most [MaxReportedDiffs] are reported.
 //
@@ -460,44 +483,15 @@ func reportMissingOrExtraVals[T any](
 func DiffSlice[C comparable](t *testing.T, id, name string, act, exp []C) bool {
 	t.Helper()
 
-	diffCount := 0
-
-	if len(act) != len(exp) {
-		t.Log(id)
-		reportLengthDiff(t, name, len(act), len(exp))
-
-		diffCount++
-	}
-
-	commonEntries := min(len(act), len(exp))
-
-	for i := range commonEntries {
-		actV := act[i]
-		expV := exp[i]
-
-		if actV != expV {
-			diffCount = diffCountIncr(t, id, diffCount)
-
-			if diffCount > MaxReportedDiffs {
-				continue
-			}
-
-			t.Logf("\t: expected %s [%d]: %v\n", name, i, expV)
-			t.Logf("\t:   actual %s [%d]: %v\n", name, i, actV)
-		}
-	}
-
-	diffCount = reportMissingOrExtraVals(t, id, name,
-		exp, diffCount, commonEntries,
-		"missing", "%v")
-
-	diffCount = reportMissingOrExtraVals(t, id, name,
-		act, diffCount, commonEntries,
-		"extra", "%v")
-
-	reportDiffCount(t, name, diffCount)
-
-	return diffCount > 0
+	return diffAnySlice(t, id, name, act, exp,
+		func(v1, v2 C) bool {
+			return v1 == v2
+		},
+		func(t *testing.T, s string, actVal, expVal C) {
+			t.Logf("\t: expected %s: %v\n", name, expVal)
+			t.Logf("\t:   actual %s: %v\n", name, actVal)
+		},
+		"%v")
 }
 
 // DiffFloatSlice compares the actual against the expected value and reports
@@ -512,43 +506,13 @@ func DiffFloatSlice[F constraints.Float](t *testing.T, id, name string,
 ) bool {
 	t.Helper()
 
-	diffCount := 0
+	return diffAnySlice(t, id, name, act, exp,
+		func(v1, v2 F) bool {
+			return almostEqual(v1, v2, epsilon)
+		},
+		reportFloatDiff,
+		"%5g")
 
-	if len(act) != len(exp) {
-		t.Log(id)
-		reportLengthDiff(t, name, len(act), len(exp))
-
-		diffCount++
-	}
-
-	commonEntries := min(len(act), len(exp))
-
-	for i := range commonEntries {
-		actV := act[i]
-		expV := exp[i]
-
-		if !almostEqual(actV, expV, epsilon) {
-			diffCount = diffCountIncr(t, id, diffCount)
-
-			if diffCount > MaxReportedDiffs {
-				continue
-			}
-
-			reportFloatDiff(t, fmt.Sprintf("%s [%d]", name, i), actV, expV)
-		}
-	}
-
-	diffCount = reportMissingOrExtraVals(t, id, name,
-		exp, diffCount, commonEntries,
-		"missing", "%5g")
-
-	diffCount = reportMissingOrExtraVals(t, id, name,
-		act, diffCount, commonEntries,
-		"extra", "%5g")
-
-	reportDiffCount(t, name, diffCount)
-
-	return diffCount > 0
 }
 
 // DiffStringSlice compares the actual against the expected value and reports
@@ -560,14 +524,33 @@ func DiffStringSlice[S ~string](t *testing.T, id, name string,
 ) bool {
 	t.Helper()
 
-	diffCount := 0
+	return diffAnySlice(t, id, name, act, exp,
+		func(v1, v2 S) bool {
+			return v1 == v2
+		},
+		reportStringDiff,
+		"%s")
+}
 
-	if len(act) != len(exp) {
-		t.Log(id)
-		reportLengthDiff(t, name, len(act), len(exp))
+// diffAnySlice is a general slice difference reporting function. It takes
+// the same parameters as the special slice difference checking functions but
+// also takes parameters for determining equality, for reporting differences
+// and the format to use when reporting extra or missing values. This allows
+// a function wanting to check slices of floats, for instance, to use
+// almostEqual(...) to detect equality rather than a generic equality
+// operator. Similarly, string differences can be reported in a different way
+// from int values.
+func diffAnySlice[C comparable](
+	t *testing.T,
+	id, name string,
+	act, exp []C,
+	equals func(C, C) bool,
+	report func(*testing.T, string, C, C),
+	valFmt string,
+) bool {
+	t.Helper()
 
-		diffCount++
-	}
+	diffCount := cmpSliceLengths(t, id, name, len(act), len(exp))
 
 	commonEntries := min(len(act), len(exp))
 
@@ -575,24 +558,19 @@ func DiffStringSlice[S ~string](t *testing.T, id, name string,
 		actV := act[i]
 		expV := exp[i]
 
-		if actV != expV {
+		if !equals(actV, expV) {
 			diffCount = diffCountIncr(t, id, diffCount)
 
 			if diffCount > MaxReportedDiffs {
 				continue
 			}
 
-			reportStringDiff(t, fmt.Sprintf("%s [%d]", name, i), actV, expV)
+			report(t, fmt.Sprintf("%s [%d]", name, i), actV, expV)
 		}
 	}
 
 	diffCount = reportMissingOrExtraVals(t, id, name,
-		exp, diffCount, commonEntries,
-		"missing", "%s")
-
-	diffCount = reportMissingOrExtraVals(t, id, name,
-		act, diffCount, commonEntries,
-		"extra", "%s")
+		act, exp, diffCount, commonEntries, valFmt)
 
 	reportDiffCount(t, name, diffCount)
 
