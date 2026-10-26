@@ -86,7 +86,7 @@ func TestBadPanicString(t *testing.T) {
 			t.Error(
 				"\t: the panic was expected to be reported as bad but wasn't\n")
 		} else if panicIsBad && tc.expBad {
-			DiffStringSlice(t, tc.IDStr(), "panic value", msgs, tc.expMsgs)
+			DiffSliceString(t, tc.IDStr(), "panic value", msgs, tc.expMsgs)
 		}
 	}
 }
@@ -172,7 +172,7 @@ func TestBadPanicError(t *testing.T) {
 			t.Error(
 				"\t: the panic was expected to be reported as bad but wasn't\n")
 		} else if panicIsBad && tc.expBad {
-			DiffStringSlice(t, tc.IDStr(), "panic value", msgs, tc.expMsgs)
+			DiffSliceString(t, tc.IDStr(), "panic value", msgs, tc.expMsgs)
 		}
 	}
 }

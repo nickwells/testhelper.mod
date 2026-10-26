@@ -7,8 +7,8 @@ import (
 )
 
 // MaxReportedDiffs is the maximum number of differences that will be
-// shown when comparing slices using [DiffSlice], [DiffFloatSlice] or
-// [DiffStringSlice]. If there are more differences then an elipsis (...)
+// shown when comparing slices using [DiffSlice], [DiffSliceFloat] or
+// [DiffSliceString]. If there are more differences then an elipsis (...)
 // is printed and any remaining differences are suppressed.
 const MaxReportedDiffs = 5
 
@@ -176,21 +176,21 @@ func diffAnySlice[C comparable](
 //
 // It returns true if the actual and expected values differ, false otherwise.
 //
-// See also [DiffFloatSlice] and [DiffStringSlice].
+// See also [DiffSliceFloat] and [DiffSliceString].
 func DiffSlice[C comparable](t TI, id, name string, act, exp []C) bool {
 	t.Helper()
 
 	return diffAnySlice(t, id, name, act, exp, stdEquals, stdReportDiff, "%v")
 }
 
-// DiffFloatSlice compares the actual against the expected value and reports
+// DiffSliceFloat compares the actual against the expected value and reports
 // an error if they differ. At most [MaxReportedDiffs] are reported. Note
 // that each float value is compared to an accuracy of epsilon (if the
 // difference between two values is less than epsilon they are taken to be
 // the same). The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffFloatSlice[F constraints.Float](t TI, id, name string,
+func DiffSliceFloat[F constraints.Float](t TI, id, name string,
 	act, exp []F, epsilon F,
 ) bool {
 	t.Helper()
@@ -201,25 +201,24 @@ func DiffFloatSlice[F constraints.Float](t TI, id, name string,
 		"%5g")
 }
 
-// DiffIntSlice compares the actual against the expected value and reports an
+// DiffSliceInt compares the actual against the expected value and reports an
 // error if they differ. At most [MaxReportedDiffs] are reported. The first
 // parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffIntSlice[I constraints.Integer](t TI, id, name string,
-	act, exp []I,
+func DiffSliceInt[I constraints.Integer](t TI, id, name string, act, exp []I,
 ) bool {
 	t.Helper()
 
 	return diffAnySlice(t, id, name, act, exp, stdEquals, reportIntDiff, "%d")
 }
 
-// DiffStringSlice compares the actual against the expected value and reports
+// DiffSliceString compares the actual against the expected value and reports
 // an error if they differ. At most [MaxReportedDiffs] are reported. The
 // first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffStringSlice[S ~string](t TI, id, name string, act, exp []S) bool {
+func DiffSliceString[S ~string](t TI, id, name string, act, exp []S) bool {
 	t.Helper()
 
 	return diffAnySlice(t, id, name, act, exp, stdEquals, reportStringDiff, "%s")

@@ -200,7 +200,7 @@ func DiffMultiLineString[S ~string](
 	t.Helper()
 
 	if act != exp {
-		return DiffStringSlice(t,
+		return DiffSliceString(t,
 			id, name+" lines",
 			strings.Split(string(act), "\n"),
 			strings.Split(string(exp), "\n"))
