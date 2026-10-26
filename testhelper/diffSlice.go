@@ -2,7 +2,6 @@ package testhelper
 
 import (
 	"fmt"
-	"testing"
 
 	"golang.org/x/exp/constraints"
 )
@@ -14,7 +13,7 @@ import (
 const MaxReportedDiffs = 5
 
 // reportDiffCount reports the number of differences found
-func reportDiffCount(t *testing.T, name string, diffCount int) {
+func reportDiffCount(t TI, name string, diffCount int) {
 	t.Helper()
 
 	if diffCount > 0 {
@@ -30,21 +29,10 @@ func reportDiffCount(t *testing.T, name string, diffCount int) {
 
 // reportLengthDiff writes to the test log if the values differ, they are
 // reported as being lengths
-func reportLengthDiff(t *testing.T, name string, act, exp int) {
+func reportLengthDiff(t TI, name string, act, exp int) {
 	t.Helper()
 
-	if act != exp {
-		diff := act - exp
-		if diff < 0 {
-			diff *= -1
-		}
-
-		expNameLen := len(name) + len("expected") + 1
-
-		t.Logf("\t: Lengths differ: expected %s: %4d\n", name, exp)
-		t.Logf("\t:                   actual %s: %4d\n", name, act)
-		t.Logf("\t:                 %*s: %4d\n", expNameLen, "diff", diff)
-	}
+	reportIntDiff(t, name+" length", act, exp)
 }
 
 // diffCountIncr increments the given diffCount, checks if it is then equal
@@ -54,7 +42,7 @@ func reportLengthDiff(t *testing.T, name string, act, exp int) {
 // remaining differences will be suppressed.
 //
 // It returns the incremented diffCount.
-func diffCountIncr(t *testing.T, id string, diffCount int) int {
+func diffCountIncr(t TI, id string, diffCount int) int {
 	t.Helper()
 
 	diffCount++
@@ -73,7 +61,7 @@ func diffCountIncr(t *testing.T, id string, diffCount int) int {
 // entries with an index greater than commonEntries. It returns the new
 // diffCount.
 func reportMissingOrExtraVals[T any](
-	t *testing.T,
+	t TI,
 	id, name string,
 	act, exp []T,
 	diffCount, commonEntries int,
@@ -124,7 +112,7 @@ func reportMissingOrExtraVals[T any](
 // cmpSliceLengths compares the supplied lengths and if they differ it
 // increments the difference count and reports the length difference. It
 // returns the new diffCount.
-func cmpSliceLengths(t *testing.T, id, name string, act, exp int) int {
+func cmpSliceLengths(t TI, id, name string, act, exp int) int {
 	t.Helper()
 
 	diffCount := 0
@@ -146,11 +134,11 @@ func cmpSliceLengths(t *testing.T, id, name string, act, exp int) int {
 // operator. Similarly, string differences can be reported in a different way
 // from int values.
 func diffAnySlice[C comparable](
-	t *testing.T,
+	t TI,
 	id, name string,
 	act, exp []C,
 	equals func(C, C) bool,
-	reportDiff func(*testing.T, string, C, C),
+	reportDiff func(TI, string, C, C),
 	valFmt string,
 ) bool {
 	t.Helper()
@@ -182,78 +170,57 @@ func diffAnySlice[C comparable](
 	return diffCount > 0
 }
 
-// DiffSlice compares the actual against the expected value and reports
-// an error if they differ. At most [MaxReportedDiffs] are reported.
+// DiffSlice compares the actual against the expected value and reports an
+// error if they differ. At most [MaxReportedDiffs] are reported. The first
+// parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 //
 // See also [DiffFloatSlice] and [DiffStringSlice].
-func DiffSlice[C comparable](t *testing.T, id, name string, act, exp []C) bool {
+func DiffSlice[C comparable](t TI, id, name string, act, exp []C) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp,
-		func(v1, v2 C) bool {
-			return v1 == v2
-		},
-		func(t *testing.T, s string, actVal, expVal C) {
-			t.Logf("\t: expected %s: %v\n", name, expVal)
-			t.Logf("\t:   actual %s: %v\n", name, actVal)
-		},
-		"%v")
+	return diffAnySlice(t, id, name, act, exp, stdEquals, stdReportDiff, "%v")
 }
 
 // DiffFloatSlice compares the actual against the expected value and reports
 // an error if they differ. At most [MaxReportedDiffs] are reported. Note
 // that each float value is compared to an accuracy of epsilon (if the
 // difference between two values is less than epsilon they are taken to be
-// the same).
+// the same). The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffFloatSlice[F constraints.Float](t *testing.T, id, name string,
+func DiffFloatSlice[F constraints.Float](t TI, id, name string,
 	act, exp []F, epsilon F,
 ) bool {
 	t.Helper()
 
 	return diffAnySlice(t, id, name, act, exp,
-		func(v1, v2 F) bool {
-			return almostEqual(v1, v2, epsilon)
-		},
+		func(v1, v2 F) bool { return almostEqual(v1, v2, epsilon) },
 		reportFloatDiff,
 		"%5g")
-
 }
 
-// DiffIntSlice compares the actual against the expected value and reports
-// an error if they differ. At most [MaxReportedDiffs] are reported.
+// DiffIntSlice compares the actual against the expected value and reports an
+// error if they differ. At most [MaxReportedDiffs] are reported. The first
+// parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffIntSlice[I constraints.Integer](t *testing.T, id, name string,
+func DiffIntSlice[I constraints.Integer](t TI, id, name string,
 	act, exp []I,
 ) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp,
-		func(v1, v2 I) bool {
-			return v1 == v2
-		},
-		reportIntDiff,
-		"%d")
-
+	return diffAnySlice(t, id, name, act, exp, stdEquals, reportIntDiff, "%d")
 }
 
 // DiffStringSlice compares the actual against the expected value and reports
-// an error if they differ. At most [MaxReportedDiffs] are reported.
+// an error if they differ. At most [MaxReportedDiffs] are reported. The
+// first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffStringSlice[S ~string](t *testing.T, id, name string,
-	act, exp []S,
-) bool {
+func DiffStringSlice[S ~string](t TI, id, name string, act, exp []S) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp,
-		func(v1, v2 S) bool {
-			return v1 == v2
-		},
-		reportStringDiff,
-		"%s")
+	return diffAnySlice(t, id, name, act, exp, stdEquals, reportStringDiff, "%s")
 }

@@ -3,9 +3,7 @@ package testhelper
 import (
 	"fmt"
 	"math"
-	"reflect"
 	"strings"
-	"testing"
 	"time"
 
 	"golang.org/x/exp/constraints"
@@ -23,7 +21,7 @@ func almostEqual[T constraints.Float](a, b, epsilon T) bool {
 }
 
 // reportFloatDiff reports the difference between two float values.
-func reportFloatDiff[T constraints.Float](t *testing.T, name string,
+func reportFloatDiff[T constraints.Float](t TI, name string,
 	act, exp T,
 ) {
 	t.Helper()
@@ -36,10 +34,11 @@ func reportFloatDiff[T constraints.Float](t *testing.T, name string,
 }
 
 // DiffFloat compares the actual against the expected value and reports an
-// error if they differ by more than epsilon.
+// error if they differ by more than epsilon. The first parameter should be a
+// testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffFloat[F constraints.Float](t *testing.T, id, name string,
+func DiffFloat[F constraints.Float](t TI, id, name string,
 	act, exp, epsilon F,
 ) bool {
 	t.Helper()
@@ -67,8 +66,7 @@ func intDigits[T constraints.Integer](v1, v2 T) int {
 }
 
 // reportIntDiff reports the difference between two integers
-func reportIntDiff[T constraints.Integer](t *testing.T, name string,
-	act, exp T) {
+func reportIntDiff[T constraints.Integer](t TI, name string, act, exp T) {
 	t.Helper()
 
 	var sAct, sExp string
@@ -76,6 +74,7 @@ func reportIntDiff[T constraints.Integer](t *testing.T, name string,
 		sAct = ` ("` + fmt.Sprint(act) + `")`
 		sExp = ` ("` + fmt.Sprint(exp) + `")`
 	}
+
 	digits := intDigits(act, exp)
 
 	t.Logf("\t: expected %s: %*d%s\n", name, digits, exp, sExp)
@@ -95,12 +94,10 @@ func reportIntDiff[T constraints.Integer](t *testing.T, name string,
 }
 
 // DiffInt compares the actual against the expected value and reports an
-// error if they differ.
+// error if they differ. The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffInt[T constraints.Integer](t *testing.T, id, name string,
-	act, exp T,
-) bool {
+func DiffInt[T constraints.Integer](t TI, id, name string, act, exp T) bool {
 	t.Helper()
 
 	return diffAny(t, id, name, act, exp, stdEquals, reportIntDiff)
@@ -123,7 +120,7 @@ func runesFirstDiff(actRunes, expRunes []rune) int {
 }
 
 // reportStringDiff reports the difference between two strings.
-func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
+func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 	t.Helper()
 
 	const (
@@ -178,12 +175,12 @@ func reportStringDiff[S ~string](t *testing.T, name string, act, exp S) {
 
 // DiffString compares the actual against the expected value and reports an
 // error if they differ. It reports errors giving the character number of the
-// first difference.
+// first difference. The first parameter should be a testing.T pointer.
 //
 // See also [DiffMultiLineString]
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffString[S ~string](t *testing.T, id, name string, act, exp S) bool {
+func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
 	t.Helper()
 
 	return diffAny(t, id, name, act, exp, stdEquals, reportStringDiff)
@@ -192,19 +189,19 @@ func DiffString[S ~string](t *testing.T, id, name string, act, exp S) bool {
 // DiffMultiLineString compares the actual against the expected value and
 // reports an error if they differ. It reports errors giving the line number
 // of the first difference. Differences within the line are reported as for
-// DiffString.
+// DiffString. The first parameter should be a testing.T pointer.
 //
 // See also [DiffString]
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffMultiLineString[S ~string](
-	t *testing.T, id, name string, act, exp S,
+	t TI, id, name string, act, exp S,
 ) bool {
 	t.Helper()
 
 	if act != exp {
 		return DiffStringSlice(t,
-			id, name,
+			id, name+" lines",
 			strings.Split(string(act), "\n"),
 			strings.Split(string(exp), "\n"))
 	}
@@ -215,25 +212,18 @@ func DiffMultiLineString[S ~string](
 // DiffStringer compares the actual against the expected value and reports an
 // error if they differ. It will report them as different if one is nil or
 // has a nil value and the other isn't/doesn't or if they are both non-nil
-// and the string values differ.
-//
-// Note that this cannot be used for fmt.Stringer types which have an
-// underlying int or float type as these will cause a panic when the IsNil
-// checks are performed. This is a consequence of the reflect library
-// behaviour.
+// and the string values differ. The first parameter should be a testing.T
+// pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffStringer(t *testing.T, id, name string, actS, expS fmt.Stringer) bool {
+func DiffStringer(t TI, id, name string, actS, expS fmt.Stringer) bool {
 	t.Helper()
 
-	actIsNil := actS == nil || reflect.ValueOf(actS).IsNil()
-	expIsNil := expS == nil || reflect.ValueOf(expS).IsNil()
-
-	if actIsNil && expIsNil {
+	if actS == nil && expS == nil {
 		return false
 	}
 
-	if actIsNil {
+	if actS == nil {
 		t.Log(id)
 		t.Logf("\t: expected %s is non-nil\n", name)
 		t.Logf("\t:   actual %s is nil\n", name)
@@ -242,7 +232,7 @@ func DiffStringer(t *testing.T, id, name string, actS, expS fmt.Stringer) bool {
 		return true
 	}
 
-	if expIsNil {
+	if expS == nil {
 		t.Log(id)
 		t.Logf("\t: expected %s is nil\n", name)
 		t.Logf("\t:   actual %s is non-nil\n", name)
@@ -255,10 +245,10 @@ func DiffStringer(t *testing.T, id, name string, actS, expS fmt.Stringer) bool {
 }
 
 // DiffBool compares the actual against the expected value and reports an
-// error if they differ.
+// error if they differ. The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffBool(t *testing.T, id, name string, act, exp bool) bool {
+func DiffBool(t TI, id, name string, act, exp bool) bool {
 	t.Helper()
 
 	return diffAny(t, id, name, act, exp, stdEquals, stdReportDiff)
@@ -266,7 +256,7 @@ func DiffBool(t *testing.T, id, name string, act, exp bool) bool {
 
 // reportTimeDiff writes a testing log entry showing the expected and actual
 // time values and the difference between them.
-func reportTimeDiff(t *testing.T, name string, act, exp time.Time) {
+func reportTimeDiff(t TI, name string, act, exp time.Time) {
 	t.Helper()
 
 	d := act.Sub(exp)
@@ -278,10 +268,10 @@ func reportTimeDiff(t *testing.T, name string, act, exp time.Time) {
 }
 
 // DiffTime compares the actual against the expected value and reports an
-// error if they differ.
+// error if they differ. The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffTime(t *testing.T, id, name string, act, exp time.Time) bool {
+func DiffTime(t TI, id, name string, act, exp time.Time) bool {
 	t.Helper()
 
 	return diffAny(t, id, name, act, exp,
@@ -291,10 +281,11 @@ func DiffTime(t *testing.T, id, name string, act, exp time.Time) bool {
 
 // DiffTimeApprox compares the actual against the expected value and reports
 // an error if they differ by more that the epsilon Duration. Note that the
-// epsilon value should be a positive duration, greater than zero.
+// epsilon value should be a positive duration, greater than zero. The first
+// parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffTimeApprox(t *testing.T,
+func DiffTimeApprox(t TI,
 	id, name string,
 	act, exp time.Time, epsilon time.Duration,
 ) bool {
@@ -319,35 +310,40 @@ func DiffTimeApprox(t *testing.T,
 	return false
 }
 
-// DiffErr compares the actual against the expected value and reports an
-// error if they differ. Note that it compares the string representation and
-// not the error type so there might be a mismatch.
-//
-// It returns true if the actual and expected values differ, false otherwise.
-func DiffErr(t *testing.T, id, name string, act, exp error) bool {
-	t.Helper()
-
-	errEqualFunc := func(act, exp error) bool {
-		if act == nil && exp == nil {
-			return true
-		}
-
-		if act == nil && exp != nil {
-			return false
-		}
-
-		if act != nil && exp == nil {
-			return false
-		}
-
-		return act.Error() == exp.Error()
+// errorEquals tests the two errors for equality and returns true if they
+// are. if they are both nil, they are considered equal. If one is nil and
+// the other isn't they are considered not equal. Finally if they are both
+// non-nil they are considered equal if their string representations match.
+func errorEquals(act, exp error) bool {
+	if act == nil && exp == nil {
+		return true
 	}
 
-	return diffAny(t, id, name, act, exp, errEqualFunc, stdReportDiff)
+	if act == nil && exp != nil {
+		return false
+	}
+
+	if act != nil && exp == nil {
+		return false
+	}
+
+	return act.Error() == exp.Error()
+}
+
+// DiffErr compares the actual against the expected value and reports an
+// error if they differ. Note that it compares the string representation and
+// not the error type so there might be a mismatch. The first parameter
+// should be a testing.T pointer.
+//
+// It returns true if the actual and expected values differ, false otherwise.
+func DiffErr(t TI, id, name string, act, exp error) bool {
+	t.Helper()
+
+	return diffAny(t, id, name, act, exp, errorEquals, stdReportDiff)
 }
 
 // stdReportDiff writes the actual and expected values to the test log.
-func stdReportDiff[C comparable](t *testing.T, name string, act, exp C) {
+func stdReportDiff[C comparable](t TI, name string, act, exp C) {
 	t.Helper()
 
 	t.Logf("\t: expected %s: %v\n", name, exp)
@@ -361,9 +357,9 @@ func stdEquals[C comparable](act, exp C) bool { return act == exp }
 // a test error (using the supplied reportDiff function) if they differ.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func diffAny[C comparable](t *testing.T, id, name string, act, exp C,
+func diffAny[C comparable](t TI, id, name string, act, exp C,
 	equals func(C, C) bool,
-	reportDiff func(*testing.T, string, C, C),
+	reportDiff func(TI, string, C, C),
 ) bool {
 	t.Helper()
 
