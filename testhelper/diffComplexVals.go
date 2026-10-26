@@ -3,7 +3,6 @@ package testhelper
 import (
 	"fmt"
 	"reflect"
-	"testing"
 )
 
 // DiffValErr holds an error reflecting the difference between two interface
@@ -131,12 +130,13 @@ func (dl deepLoc) skip() bool {
 }
 
 // DiffValsReport compares the actual against the expected value and reports
-// an error if they differ.
+// an error if they differ. The first parameter should be a testing.T
+// pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 //
 // See also [DiffVals]
-func DiffValsReport(t *testing.T,
+func DiffValsReport(t TI,
 	id, name string,
 	act, exp any, ignore ...[]string,
 ) bool {
@@ -158,10 +158,10 @@ func DiffValsReport(t *testing.T,
 // they are different. This differs from the reflect package function
 // DeepEqual in that the error shows which fields are different.
 //
-// The ignore argument holds the names of fields to not compare, the slice
-// represents a chain of names in nested structs. So, for instance an ignore
-// value containing the pair of values ["a", "b"] means to not compare the
-// field called "b" in the sub-struct called "a".
+// The ignore arguments each holds the names of fields to not compare, each
+// slice represents a chain of names in nested structs. So, for instance an
+// ignore value containing the pair of values ["a", "b"] means to not compare
+// the field called "b" in the sub-struct called "a".
 //
 // See also [DiffValsReport]
 func DiffVals(actVal, expVal any, ignore ...[]string) error {
