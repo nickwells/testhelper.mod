@@ -2,13 +2,14 @@ package testhelper
 
 import (
 	"fmt"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
 
-// T is an interface that the testhelper functions accept which matches
+// TI is an interface that the testhelper functions accept which matches
 // the testing.T methods that they use. It allows us to test the functions.
-type T interface {
+type TI interface {
 	Helper()
 	Error(...any)
 	Errorf(string, ...any)
@@ -27,27 +28,37 @@ const (
 // MockT is a mock replacement for the testing.T type which is suitable for
 // use by the testhelper functions. It captures the results of its methods so
 // that they can be examined to ensure you have the desired behaviour.
+//
+// Note that the filename used when prefixing test log messages will reflect
+// the actual file used but the line number is fixed at 99. This is to avoid
+// needing to rewrite tests every time a new test is added.
 type MockT struct {
 	b      strings.Builder
 	failed bool
 	fatal  bool
 
-	helperPCs map[uintptr]struct{}
+	helperFunctions map[string]struct{}
 }
 
 // Helper mocks the testing.T Helper method
 func (t *MockT) Helper() {
-	if t.helperPCs == nil {
-		t.helperPCs = make(map[uintptr]struct{})
+	if t.helperFunctions == nil {
+		t.helperFunctions = make(map[string]struct{})
 	}
 
-	pc := make([]uintptr, 1)
-	n := runtime.Callers(2, pc)
+	callers := make([]uintptr, 1)
+
+	const skipCallers = 2 // MockT.Helper -> runtime.Callers
+
+	n := runtime.Callers(skipCallers, callers)
 	if n == 0 {
 		panic("cannot find the program counter for the caller of Helper")
 	}
 
-	t.helperPCs[pc[0]] = struct{}{}
+	frames := runtime.CallersFrames(callers)
+	f, _ := frames.Next()
+
+	t.helperFunctions[f.Function] = struct{}{}
 }
 
 // Failed mocks the testing.T Failed method
@@ -62,13 +73,14 @@ func (t *MockT) Fail() {
 
 // useFrame returns true if the given frame can be used to report the
 // file/line. This will be true if there are no helper functions given
-// (t.helperPCs is nil) or if the program counter is not in t.helperPCs.
+// (t.helperFunctions is nil) or if the program counter is not in
+// t.helperFunctions.
 func (t MockT) useFrame(f runtime.Frame) bool {
-	if t.helperPCs == nil {
+	if t.helperFunctions == nil {
 		return true
 	}
 
-	_, isHelper := t.helperPCs[f.PC]
+	_, isHelper := t.helperFunctions[f.Function]
 
 	return !isHelper
 }
@@ -83,15 +95,18 @@ func (t *MockT) writeLog(s string) {
 	s = strings.TrimRight(s, "\n")
 	s = strings.ReplaceAll(s, "\n", "\n"+mockIndent)
 
-	callers := make([]uintptr, 10)
+	const maxStackDepth = 10
 
-	n := runtime.Callers(3, callers)
+	callers := make([]uintptr, maxStackDepth)
+
+	const skipCallers = 4 // MockT.Log -> MockT.log -> MockT.writeLog -> Callers
+
+	n := runtime.Callers(skipCallers, callers)
 	if n == 0 {
 		panic("cannot find the program counter for the caller of Helper")
 	}
 
 	file := "unknown"
-	line := 0
 
 	frames := runtime.CallersFrames(callers[:n])
 	for {
@@ -99,7 +114,6 @@ func (t *MockT) writeLog(s string) {
 
 		if t.useFrame(f) {
 			file = f.File
-			line = f.Line
 			break
 		}
 
@@ -108,7 +122,7 @@ func (t *MockT) writeLog(s string) {
 		}
 	}
 
-	fmt.Fprintf(&t.b, "%s%s:%d:", mockIndent, file, line)
+	fmt.Fprintf(&t.b, "%s%s:99: ", mockIndent, filepath.Base(file))
 
 	t.b.WriteString(s)
 
@@ -182,5 +196,5 @@ func (t *MockT) ResetMock() {
 	t.b.Reset()
 	t.failed = false
 	t.fatal = false
-	t.helperPCs = make(map[uintptr]struct{})
+	t.helperFunctions = make(map[string]struct{})
 }
