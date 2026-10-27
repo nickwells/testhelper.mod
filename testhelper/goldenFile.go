@@ -9,7 +9,6 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-	"testing"
 )
 
 const (
@@ -146,7 +145,7 @@ type GoldenFileCfg struct {
 // testhelper.CheckAgainstGoldenFile function) is that this will show the
 // name of the flag to use in order to update the files. You save the hassle
 // of scanning the code to find out what you called the flag.
-func (gfc GoldenFileCfg) Check(t *testing.T, id, gfName string, val []byte) bool {
+func (gfc GoldenFileCfg) Check(t TI, id, gfName string, val []byte) bool {
 	t.Helper()
 
 	if gfc.UpdFlagName != "" && !gfc.updFlagAdded {
@@ -228,7 +227,7 @@ func (gfc GoldenFileCfg) PathName(name string) string {
 // Give the -v argument to go test to see what is being updated.
 //
 // Deprecated: use the Check method on the GoldenFileCfg
-func CheckAgainstGoldenFile(t *testing.T, testID string,
+func CheckAgainstGoldenFile(t TI, testID string,
 	val []byte, gfName string, updGF bool,
 ) bool {
 	t.Helper()
@@ -241,8 +240,7 @@ func CheckAgainstGoldenFile(t *testing.T, testID string,
 // the contents and true if all went well, nil and false otherwise. It will
 // report any errors it finds including any problems reading from or writing
 // to the golden file itself.
-func getExpVal(t *testing.T, id, gfName string, val []byte, updGF bool,
-) ([]byte, bool) {
+func getExpVal(t TI, id, gfName string, val []byte, updGF bool) ([]byte, bool) {
 	t.Helper()
 
 	if updGF {
@@ -270,7 +268,7 @@ func getExpVal(t *testing.T, id, gfName string, val []byte, updGF bool,
 // errors it finds including any problems reading from or writing to the
 // golden file itself. If the updGF flag is set to true then the golden file
 // will be updated with the supplied value.
-func checkFile(t *testing.T, id, gfName string, val []byte, updGF bool) bool {
+func checkFile(t TI, id, gfName string, val []byte, updGF bool) bool {
 	t.Helper()
 
 	expVal, ok := getExpVal(t, id, gfName, val, updGF)
@@ -287,8 +285,7 @@ func checkFile(t *testing.T, id, gfName string, val []byte, updGF bool) bool {
 // errors it finds including any problems reading from or writing to the
 // golden file itself. If the updGF flag is set to true then the golden file
 // will be updated with the supplied value.
-func (gfc GoldenFileCfg) checkFile(t *testing.T, id, gfName string, val []byte,
-) bool {
+func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 	t.Helper()
 
 	expVal, ok := getExpVal(t, id, gfName, val, gfc.updFlag)
@@ -324,7 +321,7 @@ func (gfc GoldenFileCfg) checkFile(t *testing.T, id, gfName string, val []byte,
 
 // actEqualsExp compares the expected value against the actual and reports any
 // difference. It will return true if they are equal and false otherwise
-func actEqualsExp(t *testing.T, id, gfName string, actVal, expVal []byte) bool {
+func actEqualsExp(t TI, id, gfName string, actVal, expVal []byte) bool {
 	t.Helper()
 
 	if bytes.Equal(actVal, expVal) {
@@ -345,7 +342,7 @@ func actEqualsExp(t *testing.T, id, gfName string, actVal, expVal []byte) bool {
 // existing golden file it will try to preverve the contents so that they can
 // be compared with the new file. It reports its progress; if the file hasn't
 // changed it does nothing.
-func updateGoldenFile(t *testing.T, gfName string, val []byte) bool {
+func updateGoldenFile(t TI, gfName string, val []byte) bool {
 	t.Helper()
 
 	origVal, err := os.ReadFile(gfName) //nolint:gosec
@@ -370,7 +367,7 @@ func updateGoldenFile(t *testing.T, gfName string, val []byte) bool {
 }
 
 // keepBadResults will attempt to write the bad results to a new file.
-func keepBadResults(t *testing.T, gfName string, val []byte) {
+func keepBadResults(t TI, gfName string, val []byte) {
 	t.Helper()
 
 	fName := gfName + ".badResults"
@@ -379,7 +376,7 @@ func keepBadResults(t *testing.T, gfName string, val []byte) {
 
 // writeFile will write the values into the file. If the parent directories
 // do not exist then it will create them and try again.
-func writeFile(t *testing.T, fName, desc string, val []byte) (rval bool) {
+func writeFile(t TI, fName, desc string, val []byte) (rval bool) {
 	t.Helper()
 
 	rval = true

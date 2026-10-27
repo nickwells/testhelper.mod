@@ -2,7 +2,6 @@ package testhelper
 
 import (
 	"fmt"
-	"testing"
 )
 
 // ExpPanic records common details about panic expectations for a test
@@ -72,9 +71,7 @@ func PanicSafe(f func()) (panicked bool, panicVal any) {
 
 // CheckExpPanic calls PanicCheckString using the details from the test case to
 // supply the parameters
-func CheckExpPanic(
-	t *testing.T, panicked bool, panicVal any,
-	tp TestCaseWithPanic,
+func CheckExpPanic(t TI, panicked bool, panicVal any, tp TestCaseWithPanic,
 ) bool {
 	t.Helper()
 
@@ -85,8 +82,7 @@ func CheckExpPanic(
 
 // CheckExpPanicWithStack calls PanicCheckStringWithStack using the details from
 // the test case to supply the parameters
-func CheckExpPanicWithStack(
-	t *testing.T, panicked bool, panicVal any,
+func CheckExpPanicWithStack(t TI, panicked bool, panicVal any,
 	tp TestCaseWithPanic, stackTrace []byte,
 ) bool {
 	t.Helper()
@@ -99,8 +95,7 @@ func CheckExpPanicWithStack(
 
 // CheckExpPanicError calls PanicCheckError using the details from the test
 // case to supply the parameters
-func CheckExpPanicError(t *testing.T, panicked bool, panicVal any,
-	tp TestCaseWithPanic,
+func CheckExpPanicError(t TI, panicked bool, panicVal any, tp TestCaseWithPanic,
 ) bool {
 	t.Helper()
 
@@ -111,8 +106,7 @@ func CheckExpPanicError(t *testing.T, panicked bool, panicVal any,
 
 // CheckExpPanicErrorWithStack calls PanicCheckErrorWithStack using the
 // details from the test case to supply the parameters
-func CheckExpPanicErrorWithStack(t *testing.T,
-	panicked bool, panicVal any,
+func CheckExpPanicErrorWithStack(t TI, panicked bool, panicVal any,
 	tp TestCaseWithPanic, stackTrace []byte,
 ) bool {
 	t.Helper()
@@ -125,8 +119,7 @@ func CheckExpPanicErrorWithStack(t *testing.T,
 
 // PanicCheckString tests the panic value (which should be a string) against
 // the passed values. It will return true if the panic status is unexpected.
-func PanicCheckString(t *testing.T, testID string,
-	panicked, panicExpected bool,
+func PanicCheckString(t TI, testID string, panicked, panicExpected bool,
 	panicVal any, shouldContain []string,
 ) bool {
 	t.Helper()
@@ -143,7 +136,7 @@ func PanicCheckString(t *testing.T, testID string,
 // PanicCheckStringWithStack tests the panic value (which should be a string)
 // against the passed values. A stack trace should also be passed which will
 // be printed if the panic is not as expected and a panic was seen
-func PanicCheckStringWithStack(t *testing.T, testID string,
+func PanicCheckStringWithStack(t TI, testID string,
 	panicked, panicExpected bool,
 	panicVal any, shouldContain []string, stackTrace []byte,
 ) bool {
@@ -166,7 +159,7 @@ func PanicCheckStringWithStack(t *testing.T, testID string,
 // PanicCheckError tests the panic value (which should be an error) against
 // the passed values. It will return true if the panic status is
 // unexpected.
-func PanicCheckError(t *testing.T, testID string,
+func PanicCheckError(t TI, testID string,
 	panicked, panicExpected bool,
 	panicVal any, shouldContain []string,
 ) bool {
@@ -184,7 +177,7 @@ func PanicCheckError(t *testing.T, testID string,
 // PanicCheckErrorWithStack tests the panic value (which should be an error)
 // against the passed values. A stack trace should also be passed which will
 // be printed if the panic is not as expected and a panic was seen
-func PanicCheckErrorWithStack(t *testing.T, testID string,
+func PanicCheckErrorWithStack(t TI, testID string,
 	panicked, panicExpected bool,
 	panicVal any, shouldContain []string, stackTrace []byte,
 ) bool {
@@ -206,7 +199,7 @@ func PanicCheckErrorWithStack(t *testing.T, testID string,
 
 // ReportUnexpectedPanic will check if panicked is true and will report the
 // unexpected panic if true. it returns the panicked value
-func ReportUnexpectedPanic(t *testing.T, testID string,
+func ReportUnexpectedPanic(t TI, testID string,
 	panicked bool, panicVal any, stackTrace []byte,
 ) bool {
 	t.Helper()
@@ -292,7 +285,7 @@ func badPanic(panicked, panicExpected bool) []string {
 }
 
 // showPanicMsgs reports the problems found with the panic
-func showPanicMsgs(t *testing.T, panicked bool, pv any, msgs []string) {
+func showPanicMsgs(t TI, panicked bool, pv any, msgs []string) {
 	t.Helper()
 
 	if len(msgs) > 0 {

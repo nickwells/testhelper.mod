@@ -2,14 +2,13 @@ package testhelper
 
 import (
 	"strings"
-	"testing"
 )
 
 // ShouldContain checks that the string 'act' contains all of the strings in
 // the 'exp' argument and reports an error if it does not. The desc
 // parameter is used to describe the string being checked. It returns true if
 // a problem was found, false otherwise.
-func ShouldContain(t *testing.T, testID, desc, act string, exp []string) bool {
+func ShouldContain(t TI, testID, desc, act string, exp []string) bool {
 	t.Helper()
 
 	missing := missingParts(act, exp)

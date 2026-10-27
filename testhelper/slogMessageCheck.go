@@ -3,7 +3,6 @@ package testhelper
 import (
 	"log/slog"
 	"strings"
-	"testing"
 )
 
 // ExpSlogMsg holds details used to check an expected slog message. It must
@@ -72,7 +71,7 @@ type TestCaseWithSlogMsgList interface {
 // It will return false if the slog messages do not pass the checks, true
 // otherwise.
 func CheckExpSlogMessages(
-	t *testing.T, messages string, tcsml TestCaseWithSlogMsgList,
+	t TI, messages string, tcsml TestCaseWithSlogMsgList,
 ) bool {
 	t.Helper()
 
@@ -89,7 +88,7 @@ func CheckExpSlogMessages(
 // It will return false if the slog messages do not pass the checks, true
 // otherwise.
 func CheckExpSlogMessagesWithID(
-	t *testing.T, testID string,
+	t TI, testID string,
 	messages string, tsml TestSlogMsgList,
 ) bool {
 	t.Helper()
@@ -106,7 +105,7 @@ func CheckExpSlogMessagesWithID(
 // It will return false if the slog messages do not pass the checks, true
 // otherwise.
 func CheckSlogMessages(
-	t *testing.T,
+	t TI,
 	testID string,
 	messages string,
 	expSMsgs ...ExpSlogMsg,

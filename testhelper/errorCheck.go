@@ -1,9 +1,5 @@
 package testhelper
 
-import (
-	"testing"
-)
-
 // ExpErr records common details about error expectations for a test case. It
 // is intended that this should be embedded in a test case structure, which
 // will also have an ID structure embedded. The resulting test case can then
@@ -50,17 +46,18 @@ type TestCaseWithErr interface {
 
 // CheckExpErr calls CheckError using the details from the test case to supply
 // the parameters. It will return false if the error is not as expected.
-func CheckExpErr(t *testing.T, err error, tce TestCaseWithErr) bool {
+func CheckExpErr(t TI, err error, tce TestCaseWithErr) bool {
 	t.Helper()
+
 	return CheckError(t, tce.IDStr(), err, tce.ErrExpected(), tce.ErrShldCont())
 }
 
 // CheckExpErrWithID calls CheckError using the details from the TestErr to
 // supply the parameters. The testID is supplied separately. It will return
 // false if the error is not as expected.
-func CheckExpErrWithID(t *testing.T, testID string, err error, te TestErr,
-) bool {
+func CheckExpErrWithID(t TI, testID string, err error, te TestErr) bool {
 	t.Helper()
+
 	return CheckError(t, testID, err, te.ErrExpected(), te.ErrShldCont())
 }
 
@@ -68,9 +65,7 @@ func CheckExpErrWithID(t *testing.T, testID string, err error, te TestErr,
 // non-nil if it is expected and that it contains the expected content if it
 // is expected and non-nil. It will return false if there is any problem with
 // the error, true otherwise.
-func CheckError(t *testing.T,
-	testID string,
-	err error,
+func CheckError(t TI, testID string, err error,
 	expected bool, shouldContain []string,
 ) bool {
 	t.Helper()
