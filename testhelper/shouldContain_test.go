@@ -30,11 +30,6 @@ func TestMissingParts(t *testing.T) {
 
 	for _, tc := range testCases {
 		missing := missingParts(tc.s, tc.expect)
-		if StringSliceDiff(missing, tc.missing) {
-			t.Log(tc.IDStr())
-			t.Logf("\t: expected: %v", tc.missing)
-			t.Logf("\t:      got: %v", missing)
-			t.Errorf("\t: missingParts did not return the expected results\n")
-		}
+		DiffSliceString(t, tc.IDStr(), "missingParts", missing, tc.missing)
 	}
 }
