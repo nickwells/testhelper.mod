@@ -169,6 +169,7 @@ func TestClearenv(t *testing.T) {
 	}
 
 	envCache.ResetEnv()
+
 	currentEnv = os.Environ()
 
 	if len(currentEnv) != len(origEnv) {

@@ -213,6 +213,7 @@ func DiffMultiLineString[S ~string](
 				t.Log("\t: the actual value has a trailing newline")
 				t.Log("\t: the expected value does not")
 				t.Errorf("\t: %s is incorrect\n", name)
+
 				stringsDiffer = true
 			}
 		}
@@ -225,6 +226,7 @@ func DiffMultiLineString[S ~string](
 				t.Log("\t: the actual value has no trailing newline")
 				t.Log("\t: the expected value does")
 				t.Errorf("\t: %s is incorrect\n", name)
+
 				stringsDiffer = true
 			}
 		}
@@ -346,7 +348,7 @@ func DiffTimeApprox(t TI,
 	t.Helper()
 
 	approxEqual := func(t1, t2 time.Time) bool {
-		d := act.Sub(exp)
+		d := t1.Sub(t2)
 
 		if d < 0 {
 			d = d.Abs()

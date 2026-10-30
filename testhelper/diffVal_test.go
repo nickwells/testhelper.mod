@@ -537,12 +537,14 @@ func TestDiffBool(t *testing.T) {
 
 			testhelper.DiffMultiLineString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
+
 			if testFailed != tc.expFailed {
 				t.Log(tc.IDStr())
 				t.Logf("\t: expected failure: %v", tc.expFailed)
 				t.Logf("\t:   actual failure: %v", testFailed)
 				t.Error("\t: DiffBool failed")
 			}
+
 			if testFatal != tc.expFatal {
 				t.Log(tc.IDStr())
 				t.Logf("\t: expected fatal: %v", tc.expFatal)
