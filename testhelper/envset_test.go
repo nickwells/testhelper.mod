@@ -155,3 +155,24 @@ func TestEnvCache(t *testing.T) {
 		}
 	}
 }
+
+func TestClearenv(t *testing.T) {
+	origEnv := os.Environ()
+	envCache := testhelper.EnvCache{}
+
+	envCache.Clearenv()
+
+	currentEnv := os.Environ()
+	if len(currentEnv) != 0 {
+		t.Log("clearing the environment did not result in an empty Environ")
+		t.Error("testhelper.Clearenv() failed")
+	}
+
+	envCache.ResetEnv()
+	currentEnv = os.Environ()
+
+	if len(currentEnv) != len(origEnv) {
+		t.Log("clearing and resetting the environment did not restore Environ")
+		t.Error("testhelper.Clearenv()/ResetEnv() failed")
+	}
+}
