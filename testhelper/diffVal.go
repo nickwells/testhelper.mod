@@ -159,7 +159,7 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 	actShowStr := prefix + string(actRunes[startRune:actEnd]) + actSuffix
 
 	expExtra := fmt.Sprintf("diff @ %d", firstDiff)
-	actExtra := fmt.Sprintf("%*s", len(expExtra), "")
+	actExtra := strings.Repeat(" ", len(expExtra))
 
 	if len(act) != len(exp) {
 		expExtra += fmt.Sprintf(", length: %d", len(exp))
@@ -199,14 +199,42 @@ func DiffMultiLineString[S ~string](
 ) bool {
 	t.Helper()
 
+	stringsDiffer := false
+
 	if act != exp {
-		return DiffSliceString(t,
-			id, name+" lines",
-			strings.Split(string(act), "\n"),
-			strings.Split(string(exp), "\n"))
+		actStrSlice := strings.Split(string(act), "\n")
+		expStrSlice := strings.Split(string(exp), "\n")
+
+		if strings.HasSuffix(string(act), "\n") {
+			actStrSlice = actStrSlice[:len(actStrSlice)-1]
+
+			if !strings.HasSuffix(string(exp), "\n") {
+				t.Log(id)
+				t.Log("\t: the actual value has a trailing newline")
+				t.Log("\t: the expected value does not")
+				t.Errorf("\t: %s is incorrect\n", name)
+				stringsDiffer = true
+			}
+		}
+
+		if strings.HasSuffix(string(exp), "\n") {
+			expStrSlice = expStrSlice[:len(expStrSlice)-1]
+
+			if !strings.HasSuffix(string(act), "\n") {
+				t.Log(id)
+				t.Log("\t: the actual value has no trailing newline")
+				t.Log("\t: the expected value does")
+				t.Errorf("\t: %s is incorrect\n", name)
+				stringsDiffer = true
+			}
+		}
+
+		if DiffSliceString(t, id, name+" lines", actStrSlice, expStrSlice) {
+			stringsDiffer = true
+		}
 	}
 
-	return false
+	return stringsDiffer
 }
 
 // DiffStringer compares the actual against the expected value and reports an
