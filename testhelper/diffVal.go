@@ -287,12 +287,38 @@ func DiffBool(t TI, id, name string, act, exp bool) bool {
 func reportTimeDiff(t TI, name string, act, exp time.Time) {
 	t.Helper()
 
-	d := act.Sub(exp)
+	timeFmt := "2006-01-02 03:04"
 
-	t.Logf("\t: expected %s: %v\n", name, exp)
-	t.Logf("\t:   actual %s: %v\n", name, act)
+	d := act.Sub(exp)
+	beforeAfter := "actual is after expected"
+
+	if d < 0 {
+		d = d.Abs()
+		beforeAfter = "actual is before expected"
+	}
+
+	if d < 60*time.Second {
+		timeFmt += ":05"
+	}
+
+	if d < time.Second {
+		timeFmt += ".000"
+	}
+
+	if d < 1000_000*time.Nanosecond {
+		timeFmt += "000"
+	}
+
+	if d < 1000*time.Nanosecond {
+		timeFmt += "000"
+	}
+
+	timeFmt += " MST"
+
+	t.Logf("\t: expected %s: %s\n", name, exp.Format(timeFmt))
+	t.Logf("\t:   actual %s: %s\n", name, act.Format(timeFmt))
 	charCnt := len(name) + len("expected") + 1
-	t.Logf("\t: %*s: %v\n", charCnt, "diff", d)
+	t.Logf("\t: %*s: %v (%s)\n", charCnt, "diff", d, beforeAfter)
 }
 
 // DiffTime compares the actual against the expected value and reports an
