@@ -67,10 +67,6 @@ testhelper.TestCaseWithPanic interface. This can then be passed to
 testhelper.CheckExpPanic which will report a test error if the panic is not
 as expected.
 
-## the StringSliceDiff func
-This takes a pair of string slices and returns true if they differ, false
-otherwise.
-
 ## the ShouldContain func
 This takes a string and a slice of strings and reports test errors for each
 string in the slice that isn't in the string. If any strings are missing it
