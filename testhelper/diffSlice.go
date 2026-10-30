@@ -6,10 +6,11 @@ import (
 	"golang.org/x/exp/constraints"
 )
 
-// MaxReportedDiffs is the maximum number of differences that will be
-// shown when comparing slices using [DiffSlice], [DiffSliceFloat] or
-// [DiffSliceString]. If there are more differences then an elipsis (...)
-// is printed and any remaining differences are suppressed.
+// MaxReportedDiffs is the maximum number of differences that will be shown
+// when comparing slices using [DiffSlice], [DiffSliceFloat] or
+// [DiffSliceString]. If there are more differences then a message is printed
+// indicating that further differences will not be shown and any remaining
+// differences are suppressed.
 const MaxReportedDiffs = 5
 
 // reportDiffCount reports the number of differences found
@@ -51,7 +52,7 @@ func diffCountIncr(t TI, id string, diffCount int) int {
 	}
 
 	if diffCount == (MaxReportedDiffs + 1) {
-		t.Log("\t: more differences not shown ...")
+		t.Log("\t: further differences will not be shown ...")
 	}
 
 	return diffCount
@@ -221,5 +222,6 @@ func DiffSliceInt[I constraints.Integer](t TI, id, name string, act, exp []I,
 func DiffSliceString[S ~string](t TI, id, name string, act, exp []S) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp, stdEquals, reportStringDiff, "%s")
+	return diffAnySlice(t, id, name, act, exp,
+		stdEquals, reportStringDiff, "%s")
 }
