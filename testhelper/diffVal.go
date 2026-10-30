@@ -345,23 +345,17 @@ func DiffTimeApprox(t TI,
 ) bool {
 	t.Helper()
 
-	d := act.Sub(exp)
+	approxEqual := func(t1, t2 time.Time) bool {
+		d := act.Sub(exp)
 
-	if d < 0 {
-		d *= -1
+		if d < 0 {
+			d = d.Abs()
+		}
+
+		return d <= epsilon
 	}
 
-	if d > epsilon {
-		t.Log(id)
-		t.Logf("\t: expected %s: %v\n", name, exp)
-		t.Logf("\t:   actual %s: %v\n", name, act)
-		t.Logf("\t: difference: %v is greater than epsilon(%v)\n", d, epsilon)
-		t.Errorf("\t: %s is incorrect\n", name)
-
-		return true
-	}
-
-	return false
+	return diffAny(t, id, name, act, exp, approxEqual, reportTimeDiff)
 }
 
 // errorEquals tests the two errors for equality and returns true if they
