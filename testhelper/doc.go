@@ -3,8 +3,9 @@ Package testhelper contains helper functions for doing things you might want
 to do in lots of your tests. For instance checking that an error value or a
 panic status was as expected.
 
-The functions where a 't *testing.T' is passed will mark themselves as
-helpers by calling t.Helper(). These will also report the error themselves.
+The functions where a 't *testing.T' or a 't testhelper.TI' is passed will
+mark themselves as helpers by calling t.Helper(). These will also report the
+error themselves.
 
 The testID parameter that many of the helpers take should be a string which
 can identify the instance of the test that is being run. For instance, if you
