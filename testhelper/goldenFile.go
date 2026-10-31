@@ -111,7 +111,10 @@ type GoldenFileCfg struct {
 // Check confirms that the value given matches the contents of the golden
 // file and returns true if it does, false otherwise. It will report any
 // errors it finds including any problems reading from or writing to the
-// golden file itself.
+// golden file itself. The golden file name is passed as the gfName
+// parameter, before the value to be checked. This is just the last component
+// of the pathname and will be assembled into the final pathname as described
+// by [GoldenFileCfg.PathName]
 //
 // If UpdFlagName is not empty and the AddUpdateFlag method has been called
 // (typically in an init() function) then the corresponding flag value will
@@ -201,20 +204,20 @@ func (gfc GoldenFileCfg) PathName(name string) string {
 // the contents and true if all went well, nil and false otherwise. It will
 // report any errors it finds including any problems reading from or writing
 // to the golden file itself.
-func getExpVal(t TI, id, gfName string, val []byte, updGF bool) ([]byte, bool) {
+func getExpVal(t TI, id, gfPath string, val []byte, updGF bool) ([]byte, bool) {
 	t.Helper()
 
 	if updGF {
-		if !updateGoldenFile(t, gfName, val) {
+		if !updateGoldenFile(t, gfPath, val) {
 			return nil, false
 		}
 	}
 
-	expVal, err := os.ReadFile(gfName) //nolint:gosec
+	expVal, err := os.ReadFile(gfPath) //nolint:gosec
 	if err != nil {
 		t.Log(id)
 		t.Log("\t: Problem with the golden file")
-		t.Logf("\t:\t%q", gfName)
+		t.Logf("\t:\t%q", gfPath)
 		t.Log("\t: Couldn't read the expected value")
 		t.Errorf("\t: Error: %s", err)
 
@@ -229,10 +232,10 @@ func getExpVal(t TI, id, gfName string, val []byte, updGF bool) ([]byte, bool) {
 // errors it finds including any problems reading from or writing to the
 // golden file itself. If the updGF flag is set to true then the golden file
 // will be updated with the supplied value.
-func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
+func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, val []byte) bool {
 	t.Helper()
 
-	expVal, ok := getExpVal(t, id, gfName, val, gfc.updFlag)
+	expVal, ok := getExpVal(t, id, gfPath, val, gfc.updFlag)
 	if !ok {
 		if gfc.UpdFlagName != "" {
 			t.Log("\t: To update the golden file")
@@ -253,7 +256,7 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 	t.Log(id)
 	t.Errorf(
 		"\t: The value given differs from the contents of the golden file: %q",
-		gfName)
+		gfPath)
 
 	if gfc.UpdFlagName != "" {
 		t.Log("\t: To update the golden file")
@@ -261,7 +264,7 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 	}
 
 	if gfc.keepBadResultsFlag {
-		keepBadResults(t, gfName, val)
+		keepBadResults(t, gfPath, val)
 	} else if gfc.KeepBadResultsFlagName != "" {
 		t.Log("\t: To keep the (bad) Actual results for later investigation")
 		t.Errorf("\t: pass %q to 'go test'", "-"+gfc.KeepBadResultsFlagName)
@@ -275,24 +278,24 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 // existing golden file it will try to preverve the contents so that they can
 // be compared with the new file. It reports its progress; if the file hasn't
 // changed it does nothing.
-func updateGoldenFile(t TI, gfName string, val []byte) bool {
+func updateGoldenFile(t TI, gfPath string, val []byte) bool {
 	t.Helper()
 
-	origVal, err := os.ReadFile(gfName) //nolint:gosec
+	origVal, err := os.ReadFile(gfPath) //nolint:gosec
 	if err == nil {
 		if bytes.Equal(val, origVal) {
 			return true
 		}
 
-		origFileName := gfName + ".orig"
+		origFileName := gfPath + ".orig"
 		writeFile(t, origFileName, "original contents", origVal)
 	} else if !os.IsNotExist(err) {
 		t.Log("Couldn't preserve the original contents")
-		t.Logf("\t: Couldn't read the golden file: %q", gfName)
+		t.Logf("\t: Couldn't read the golden file: %q", gfPath)
 		t.Error("\t: ", err)
 	}
 
-	if !writeFile(t, gfName, "golden", val) {
+	if !writeFile(t, gfPath, "golden", val) {
 		return false
 	}
 
@@ -300,10 +303,10 @@ func updateGoldenFile(t TI, gfName string, val []byte) bool {
 }
 
 // keepBadResults will attempt to write the bad results to a new file.
-func keepBadResults(t TI, gfName string, val []byte) {
+func keepBadResults(t TI, gfPath string, val []byte) {
 	t.Helper()
 
-	fName := gfName + ".badResults"
+	fName := gfPath + ".badResults"
 	writeFile(t, fName, "bad results", val)
 }
 
