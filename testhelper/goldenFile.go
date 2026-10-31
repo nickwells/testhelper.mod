@@ -113,12 +113,14 @@ type GoldenFileCfg struct {
 // errors it finds including any problems reading from or writing to the
 // golden file itself.
 //
-// If UpdFlagName is not empty and the AddUpdateFlag method
-// has been called (typically in an init() function) then the corresponding
-// flag value will be looked up and if the flag is set to true the golden
-// file will be updated with the supplied value. You can set this value
-// through a command-line parameter to the test and then pass that to this
-// function as follows:
+// If UpdFlagName is not empty and the AddUpdateFlag method has been called
+// (typically in an init() function) then the corresponding flag value will
+// be looked up and if the flag is set to true the golden file will be
+// updated with the supplied value.  If UpdFlagName is not empty and the
+// AddUpdateFlag method has not been called, a panic will be raised.
+//
+// You can set this value through a command-line parameter to the test and
+// then pass that to this function as follows:
 //
 //	gfc := testhelper.GoldenFileCfg{
 //	    DirNames:    []string{"testdata"},
@@ -140,11 +142,6 @@ type GoldenFileCfg struct {
 // Similarly with the KeepBadResultsFlag.
 //
 // Give the -v argument to go test to see what is being updated.
-//
-// An advantage of using this method (over using the
-// testhelper.CheckAgainstGoldenFile function) is that this will show the
-// name of the flag to use in order to update the files. You save the hassle
-// of scanning the code to find out what you called the flag.
 func (gfc GoldenFileCfg) Check(t TI, id, gfName string, val []byte) bool {
 	t.Helper()
 
@@ -199,42 +196,6 @@ func (gfc GoldenFileCfg) PathName(name string) string {
 	return filepath.Join(pathParts...)
 }
 
-// CheckAgainstGoldenFile confirms that the value given matches the contents
-// of the golden file and returns true if it does, false otherwise. It will
-// report any errors it finds including any problems reading from or writing
-// to the golden file itself. If the updGF flag is set to true then the
-// golden file will be updated with the supplied value. You can set this
-// value through a command-line parameter to the test and then pass that to
-// this function as follows
-//
-//	var upd = flag.Bool("upd-gf", false, "update the golden files")
-//	gfc := testhelper.GoldenFileCfg{
-//	    DirNames: []string{"testdata"},
-//	    Pfx:      "values",
-//	    Sfx:      "txt",
-//	}
-//	...
-//	testhelper.CheckAgainstGoldenFile(t,
-//	    "my value test",
-//	    val,
-//	    gfc.PathName(t.Name()),
-//	    *upd)
-//
-// Then to update the golden files you would invoke the test command as follows
-//
-//	go test -upd-gf
-//
-// Give the -v argument to go test to see what is being updated.
-//
-// Deprecated: use the Check method on the GoldenFileCfg
-func CheckAgainstGoldenFile(t TI, testID string,
-	val []byte, gfName string, updGF bool,
-) bool {
-	t.Helper()
-
-	return checkFile(t, testID, gfName, val, updGF)
-}
-
 // getExpVal reads the contents of the golden file. If the updGF flag is set
 // then if will write the contents of the file before reading it. It returns
 // the contents and true if all went well, nil and false otherwise. It will
@@ -268,23 +229,6 @@ func getExpVal(t TI, id, gfName string, val []byte, updGF bool) ([]byte, bool) {
 // errors it finds including any problems reading from or writing to the
 // golden file itself. If the updGF flag is set to true then the golden file
 // will be updated with the supplied value.
-func checkFile(t TI, id, gfName string, val []byte, updGF bool) bool {
-	t.Helper()
-
-	expVal, ok := getExpVal(t, id, gfName, val, updGF)
-	if !ok {
-		t.Error("\t: Actual\n" + string(val))
-		return false
-	}
-
-	return actEqualsExp(t, id, gfName, val, expVal)
-}
-
-// checkFile confirms that the value given matches the contents of the golden
-// file and returns true if it does, false otherwise. It will report any
-// errors it finds including any problems reading from or writing to the
-// golden file itself. If the updGF flag is set to true then the golden file
-// will be updated with the supplied value.
 func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 	t.Helper()
 
@@ -300,9 +244,16 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 		return false
 	}
 
-	if actEqualsExp(t, id, gfName, val, expVal) {
+	if !DiffMultiLineString(t,
+		id, "golden-file value",
+		string(val), string(expVal)) {
 		return true
 	}
+
+	t.Log(id)
+	t.Errorf(
+		"\t: The value given differs from the contents of the golden file: %q",
+		gfName)
 
 	if gfc.UpdFlagName != "" {
 		t.Log("\t: To update the golden file")
@@ -315,24 +266,6 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfName string, val []byte) bool {
 		t.Log("\t: To keep the (bad) Actual results for later investigation")
 		t.Errorf("\t: pass %q to 'go test'", "-"+gfc.KeepBadResultsFlagName)
 	}
-
-	return false
-}
-
-// actEqualsExp compares the expected value against the actual and reports any
-// difference. It will return true if they are equal and false otherwise
-func actEqualsExp(t TI, id, gfName string, actVal, expVal []byte) bool {
-	t.Helper()
-
-	if bytes.Equal(actVal, expVal) {
-		return true
-	}
-
-	t.Log(id)
-	t.Log("\t: Expected\n" + string(expVal))
-	t.Log("\t: Actual\n" + string(actVal))
-	t.Errorf("\t: The value given differs from the golden file value: %q",
-		gfName)
 
 	return false
 }
