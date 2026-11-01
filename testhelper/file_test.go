@@ -15,10 +15,11 @@ func TestMakeTempDir(t *testing.T) {
 
 	var cleanup func()
 
-	panicked, panicVal := testhelper.PanicSafe(func() {
+	panicked, panicVal, stackTrace := testhelper.PanicSafe(func() {
 		cleanup = testhelper.MakeTempDir(tempDir, perms)
 	})
 	if panicked {
+		t.Log(string(string(stackTrace)))
 		t.Fatalf("The MakeTempDir function panicked unexpectedly: %s",
 			panicVal)
 	}
@@ -35,7 +36,7 @@ func TestMakeTempDir(t *testing.T) {
 		t.Errorf("\t: %q has the wrong permissions", tempDir)
 	}
 
-	panicked, panicVal = testhelper.PanicSafe(func() {
+	panicked, panicVal, _ = testhelper.PanicSafe(func() {
 		testhelper.MakeTempDir(tempDir, perms)
 	})
 	if !panicked {
@@ -78,10 +79,11 @@ func TestTempChmod(t *testing.T) {
 
 	var cleanup func()
 
-	panicked, panicVal := testhelper.PanicSafe(func() {
+	panicked, panicVal, stackTrace := testhelper.PanicSafe(func() {
 		cleanup = testhelper.TempChmod(fName, targetPerms)
 	})
 	if panicked {
+		t.Log(string(stackTrace))
 		t.Fatalf("The TempChmod function panicked unexpectedly: %s",
 			panicVal)
 	}
@@ -112,7 +114,7 @@ func TestTempChmod(t *testing.T) {
 func TestTempChmodNoFile(t *testing.T) {
 	const fName = "testdata/nosuchfile"
 
-	panicked, panicVal := testhelper.PanicSafe(func() {
+	panicked, panicVal, _ := testhelper.PanicSafe(func() {
 		testhelper.TempChmod(fName, os.ModePerm)
 	})
 	if !panicked {

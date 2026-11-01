@@ -27,6 +27,8 @@ func ExampleID_IDStr() {
 	// test: examples_test.go:15: my first example
 }
 
+// ExampleExpErr provides an example of how the [ExpErr] type (and the [ID]
+// type) may be used in a Test... function.
 func ExampleExpErr() {
 	testCases := []struct {
 		testhelper.ID
@@ -44,26 +46,31 @@ func ExampleExpErr() {
 		},
 	}
 
-	_ = testCases // this is just to ensure that the testCases var is used
-	// for _, tc := range testCases {
-	//
-	// we can then run the test, collect any error returned and check
-	// that it is as expected. With the ExpErr member left at its default
-	// value no error is expecteed. If it has a value the error is
-	// expected and it should contain all the supplied strings.
-	//
-	// With the testcase structure having an ID and an ExpErr you can
-	// call
-	//
-	//     testhelper.CheckExpErr(t, err, tc)
-	//
-	// just passing the testing.T pointer (t), the error (err) and the
-	// testcase (tc). This will report any missing or unexpected errors
-	// or errors that have unexpected values. It wil return false if
-	// there are any problems
-	// }
+	// this is the function that we are testing, in your code this would
+	// be some external function
+	mayFail := func(v int) error {
+		if v != 1 {
+			return fmt.Errorf("v (%d) is not equal to 1", v)
+		}
+
+		return nil
+	}
+
+	// for this example we use a mock testing.T; in your code you would use
+	// the value passed to your Test... function.
+	t := &testhelper.MockT{}
+
+	for _, tc := range testCases {
+		err := mayFail(tc.v)
+
+		testhelper.CheckExpErr(t, err, tc)
+
+		t.ResetMock() // only needed for the mock tester
+	}
 }
 
+// ExampleExpPanic provides an example of how the [ExpPanic] type (and the
+// [ID] type) may be used in a Test... function.
 func ExampleExpPanic() {
 	testCases := []struct {
 		testhelper.ID
@@ -76,41 +83,41 @@ func ExampleExpPanic() {
 		},
 		{
 			ID:       testhelper.MkID("panic expected"),
-			ExpPanic: testhelper.MkExpPanic("part1", "another part"),
+			ExpPanic: testhelper.MkExpPanic("v (", ") is not equal to 1"),
 			v:        2,
 		},
 	}
 
-	_ = testCases // this is just to ensure that the testCases var is used
-	// for _, tc := range testCases {
-	// Use the testhelper.PanicSafe func
-	//
-	// This func calls the code to be tested and recovers from any panics.
-	// It returns true if a panic was seen and an interface value
-	// containing the panic value. We then collect these returned values
-	// and check that they are as expected. With the ExpPanic member left
-	// at its default value no panic is expecteed. If it has a value the
-	// panic is expected and it should contain all the supplied strings.
-	//
-	// With the testcase structure having an ID and an ExpPanic you can
-	// call
-	//
-	//     testhelper.CheckExpPanic(t, panicked, panicVal, tc)
-	//
-	// just passing the testing.T pointer (t), the boolean indicating
-	// whether a panic was seen , the panic value and the testcase
-	// (tc). This will report any missing or unexpected panics or panics
-	// that have unexpected values. It wil return true if there are any
-	// problems. There is an alternative function that can be called
-	// which allows you to pass a stack trace as a final parameter; this
-	// is useful if you get an unexpected panic and want to find out
-	// where it came from
-	// }
+	// this is the function that we are testing, in your code this would
+	// be some external function
+	panicker := func(v int) {
+		if v != 1 {
+			panic(fmt.Sprintf("v (%d) is not equal to 1", v))
+		}
+	}
+
+	// for this example we use a mock testing.T; in your code you would use
+	// the value passed to your Test... function.
+	t := &testhelper.MockT{}
+
+	for _, tc := range testCases {
+		panicked, panicVal, stackTrace := testhelper.PanicSafe(
+			func() { panicker(tc.v) },
+		)
+
+		testhelper.CheckExpPanic(t, panicked, panicVal, tc, stackTrace)
+
+		t.ResetMock() // only needed for the mock tester
+	}
 }
 
-// ExamplePanicSafe demonstrates how the PanicSafe function may be used
+// ExamplePanicSafe demonstrates how the PanicSafe function may be used. Note
+// that the third return value, the stack trace, is not used here.
 func ExamplePanicSafe() {
-	panicked, panicVal := testhelper.PanicSafe(func() { panic("As expected") })
+	panicked, panicVal, _ := testhelper.PanicSafe(
+		func() {
+			panic("As expected")
+		})
 	fmt.Println("Panicked:", panicked)
 	fmt.Println("PanicVal:", panicVal)
 	// Output:

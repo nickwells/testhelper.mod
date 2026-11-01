@@ -2,6 +2,7 @@ package testhelper
 
 import (
 	"fmt"
+	"runtime/debug"
 )
 
 // ExpPanic records common details about panic expectations for a test
@@ -51,94 +52,72 @@ type TestCaseWithPanic interface {
 	TestPanic
 }
 
-// PanicSafe will call the passed func, check if it has panicked and return
-// true and the recovered panic value if it has and false and nil
-// otherwise. You can call it passing a closure that does the work you are
-// testing or any func matching the signature. It is intended to reduce the
-// volume of boilerplate code you need.
-func PanicSafe(f func()) (panicked bool, panicVal any) {
+// PanicSafe will call the passed func and if it has panicked it will return
+// true, the recovered panic value and the stack trace showing where the
+// panic occurred. If it has not panicked it returns false, nil and nil.
+//
+// You can call it passing a closure that does the work you are testing or
+// any func matching the signature. It is intended to reduce the volume of
+// boilerplate code you need.
+func PanicSafe(f func()) (panicked bool, panicVal any, stackTrace []byte) {
 	defer func() {
 		if r := recover(); r != nil {
 			panicked = true
 			panicVal = r
+			stackTrace = debug.Stack()
 		}
 	}()
 
 	f()
 
-	return panicked, panicVal
+	return panicked, panicVal, stackTrace
 }
 
-// CheckExpPanic calls PanicCheckString using the details from the test case to
-// supply the parameters
-func CheckExpPanic(t TI, panicked bool, panicVal any, tp TestCaseWithPanic,
+// CheckExpPanic calls PanicCheckString using the details from the test case
+// to supply the parameters.
+//
+// The stackTrace parameter is optional (variadic); if more than one is given
+// only the first is used.
+func CheckExpPanic(t TI,
+	panicked bool, panicVal any,
+	tp TestCaseWithPanic,
+	stackTrace ...[]byte,
 ) bool {
 	t.Helper()
 
 	return PanicCheckString(t, tp.IDStr(),
 		panicked, tp.PanicExpected(),
-		panicVal, tp.PanicShldCont())
-}
-
-// CheckExpPanicWithStack calls PanicCheckStringWithStack using the details from
-// the test case to supply the parameters
-func CheckExpPanicWithStack(t TI, panicked bool, panicVal any,
-	tp TestCaseWithPanic, stackTrace []byte,
-) bool {
-	t.Helper()
-
-	return PanicCheckStringWithStack(t, tp.IDStr(),
-		panicked, tp.PanicExpected(),
 		panicVal, tp.PanicShldCont(),
-		stackTrace)
+		stackTrace...)
 }
 
 // CheckExpPanicError calls PanicCheckError using the details from the test
-// case to supply the parameters
-func CheckExpPanicError(t TI, panicked bool, panicVal any, tp TestCaseWithPanic,
+// case to supply the parameters.
+//
+// The stackTrace parameter is optional (variadic); if more than one is given
+// only the first is used.
+func CheckExpPanicError(t TI,
+	panicked bool, panicVal any,
+	tp TestCaseWithPanic,
+	stackTrace ...[]byte,
 ) bool {
 	t.Helper()
 
 	return PanicCheckError(t, tp.IDStr(),
 		panicked, tp.PanicExpected(),
-		panicVal, tp.PanicShldCont())
-}
-
-// CheckExpPanicErrorWithStack calls PanicCheckErrorWithStack using the
-// details from the test case to supply the parameters
-func CheckExpPanicErrorWithStack(t TI, panicked bool, panicVal any,
-	tp TestCaseWithPanic, stackTrace []byte,
-) bool {
-	t.Helper()
-
-	return PanicCheckErrorWithStack(t, tp.IDStr(),
-		panicked, tp.PanicExpected(),
 		panicVal, tp.PanicShldCont(),
-		stackTrace)
+		stackTrace...)
 }
 
 // PanicCheckString tests the panic value (which should be a string) against
 // the passed values. It will return true if the panic status is unexpected.
-func PanicCheckString(t TI, testID string, panicked, panicExpected bool,
-	panicVal any, shouldContain []string,
-) bool {
-	t.Helper()
-
-	msgs := badPanicString(panicked, panicExpected, panicVal, shouldContain)
-	if len(msgs) > 0 {
-		t.Log(testID)
-		showPanicMsgs(t, panicked, panicVal, msgs)
-	}
-
-	return len(msgs) > 0
-}
-
-// PanicCheckStringWithStack tests the panic value (which should be a string)
-// against the passed values. A stack trace should also be passed which will
-// be printed if the panic is not as expected and a panic was seen
-func PanicCheckStringWithStack(t TI, testID string,
+//
+// The stackTrace parameter is optional (variadic); if more than one is given
+// only the first is used.
+func PanicCheckString(t TI, testID string,
 	panicked, panicExpected bool,
-	panicVal any, shouldContain []string, stackTrace []byte,
+	panicVal any, shouldContain []string,
+	stackTrace ...[]byte,
 ) bool {
 	t.Helper()
 
@@ -146,8 +125,9 @@ func PanicCheckStringWithStack(t TI, testID string,
 	if len(msgs) > 0 {
 		t.Log(testID)
 
-		if panicked {
-			t.Log(string(stackTrace))
+		if len(stackTrace) > 0 &&
+			len(stackTrace[0]) > 0 {
+			t.Log("\t: stack trace: ", string(stackTrace[0]))
 		}
 
 		showPanicMsgs(t, panicked, panicVal, msgs)
@@ -159,27 +139,13 @@ func PanicCheckStringWithStack(t TI, testID string,
 // PanicCheckError tests the panic value (which should be an error) against
 // the passed values. It will return true if the panic status is
 // unexpected.
+//
+// The stackTrace parameter is optional (variadic); if more than one is given
+// only the first is used.
 func PanicCheckError(t TI, testID string,
 	panicked, panicExpected bool,
 	panicVal any, shouldContain []string,
-) bool {
-	t.Helper()
-
-	msgs := badPanicError(panicked, panicExpected, panicVal, shouldContain)
-	if len(msgs) > 0 {
-		t.Log(testID)
-		showPanicMsgs(t, panicked, panicVal, msgs)
-	}
-
-	return len(msgs) > 0
-}
-
-// PanicCheckErrorWithStack tests the panic value (which should be an error)
-// against the passed values. A stack trace should also be passed which will
-// be printed if the panic is not as expected and a panic was seen
-func PanicCheckErrorWithStack(t TI, testID string,
-	panicked, panicExpected bool,
-	panicVal any, shouldContain []string, stackTrace []byte,
+	stackTrace ...[]byte,
 ) bool {
 	t.Helper()
 
@@ -187,8 +153,9 @@ func PanicCheckErrorWithStack(t TI, testID string,
 	if len(msgs) > 0 {
 		t.Log(testID)
 
-		if panicked {
-			t.Log(string(stackTrace))
+		if len(stackTrace) > 0 &&
+			len(stackTrace[0]) > 0 {
+			t.Log("\t: stack trace: ", string(stackTrace[0]))
 		}
 
 		showPanicMsgs(t, panicked, panicVal, msgs)
@@ -207,7 +174,7 @@ func ReportUnexpectedPanic(t TI, testID string,
 	if panicked {
 		t.Log(testID)
 		t.Logf("\t: panic: %v", panicVal)
-		t.Log("\t: At:", string(stackTrace))
+		t.Log("\t: At: ", string(stackTrace))
 		t.Error("\t: An unexpected panic was seen")
 	}
 
@@ -227,7 +194,8 @@ func badPanicString(panicked, panicExpected bool,
 	pvStr, ok := panicVal.(string)
 	if !ok {
 		return []string{
-			fmt.Sprintf("a panic was seen but was not a string: %T", panicVal),
+			fmt.Sprintf("a panic was seen but it was not a string: %T",
+				panicVal),
 		}
 	}
 
@@ -247,7 +215,8 @@ func badPanicError(panicked, panicExpected bool,
 	pvErr, ok := panicVal.(error)
 	if !ok {
 		return []string{
-			fmt.Sprintf("a panic was seen but was not an error: %T", panicVal),
+			fmt.Sprintf("a panic was seen but it was not an error: %T",
+				panicVal),
 		}
 	}
 
@@ -291,7 +260,7 @@ func showPanicMsgs(t TI, panicked bool, pv any, msgs []string) {
 	if len(msgs) > 0 {
 		if panicked {
 			t.Log("\t: Panic value:")
-			t.Logf("\t\t%v", pv)
+			t.Logf("\t\t%#v", pv)
 		}
 
 		intro := "\t: "

@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+const panicCheckIntro = "    panicCheck_test.go:99: "
+
 func TestBadPanicString(t *testing.T) {
 	testCases := []struct {
 		ID
@@ -35,7 +37,7 @@ func TestBadPanicString(t *testing.T) {
 			panicVal: 1,
 			ExpPanic: MkExpPanic("xxx"),
 			expBad:   true,
-			expMsgs:  []string{"a panic was seen but was not a string: int"},
+			expMsgs:  []string{"a panic was seen but it was not a string: int"},
 		},
 		{
 			ID: MkID(
@@ -121,7 +123,7 @@ func TestBadPanicError(t *testing.T) {
 			panicVal: 1,
 			ExpPanic: MkExpPanic("xxx"),
 			expBad:   true,
-			expMsgs:  []string{"a panic was seen but was not an error: int"},
+			expMsgs:  []string{"a panic was seen but it was not an error: int"},
 		},
 		{
 			ID: MkID(
@@ -174,5 +176,293 @@ func TestBadPanicError(t *testing.T) {
 		} else if panicIsBad && tc.expBad {
 			DiffSliceString(t, tc.IDStr(), "panic value", msgs, tc.expMsgs)
 		}
+	}
+}
+
+func TestPanicSafe(t *testing.T) {
+	commonStackParts := []string{
+		"testhelper.TestPanicSafe.func",
+		"testhelper.PanicSafe",
+		"testhelper/panicCheck.go",
+		"testhelper/panicCheck_test.go",
+	}
+	testCases := []struct {
+		ID
+		f           func()
+		expPanicked bool
+		expPanicVal any
+		expStack    []string
+	}{
+		{
+			ID: MkID("no panic"),
+			f:  func() {},
+		},
+		{
+			ID:          MkID("panic string"),
+			f:           func() { panic("hair on fire") },
+			expPanicked: true,
+			expPanicVal: "hair on fire",
+			expStack:    commonStackParts,
+		},
+		{
+			ID:          MkID("panic int"),
+			f:           func() { panic(42) },
+			expPanicked: true,
+			expPanicVal: 42,
+			expStack:    commonStackParts,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			panicked, panicVal, stackTrace := PanicSafe(tc.f)
+
+			DiffBool(t, tc.IDStr(), "panicked", panicked, tc.expPanicked)
+			DiffValsReport(t, tc.IDStr(), "panic val", panicVal, tc.expPanicVal)
+			ShouldContain(t, tc.IDStr(), "stack trace",
+				string(stackTrace), tc.expStack)
+		})
+	}
+}
+
+func TestReportUnexpectedPanic(t *testing.T) {
+	testCases := []struct {
+		ID
+		panicked    bool
+		panicVal    any
+		stackTrace  string
+		expPanicked bool
+		expTestLog  string
+		expFailed   bool
+		expFatal    bool
+	}{
+		{
+			ID: MkID("no panic"),
+		},
+		{
+			ID:          MkID("panic"),
+			panicked:    true,
+			panicVal:    "hair on fire",
+			stackTrace:  "stack trace",
+			expPanicked: true,
+			expTestLog: panicCheckIntro + "id\n" +
+				panicCheckIntro + "\t: panic: hair on fire\n" +
+				panicCheckIntro + "\t: At: stack trace\n" +
+				panicCheckIntro + "\t: An unexpected panic was seen\n",
+			expFailed: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		mt := &MockT{}
+
+		t.Run(tc.Name, func(t *testing.T) {
+			panicked := ReportUnexpectedPanic(mt, "id",
+				tc.panicked, tc.panicVal, []byte(tc.stackTrace))
+
+			DiffBool(t, tc.IDStr(), "panicked", panicked, tc.expPanicked)
+
+			testLog, testFailed, testFatal := mt.GetMockAll()
+
+			DiffMultiLineString(t, tc.IDStr(), "test log",
+				testLog, tc.expTestLog)
+			DiffBool(t, tc.IDStr(), "test failed",
+				testFailed, tc.expFailed)
+			DiffBool(t, tc.IDStr(), "test fatal",
+				testFatal, tc.expFatal)
+
+			mt.ResetMock()
+		})
+	}
+}
+
+func TestCheckExpPanic(t *testing.T) {
+	type testCaseWithPanic struct {
+		ID
+		ExpPanic
+	}
+
+	type someStruct struct {
+		x int
+		y float64
+	}
+
+	testCases := []struct {
+		ID
+
+		panicked   bool
+		panicVal   any
+		stackTrace []byte
+
+		expPanic     ExpPanic
+		expChkResult bool
+		expTestLog   string
+		expFailed    bool
+		expFatal     bool
+	}{
+		{
+			ID: MkID("no-panic-expected"),
+		},
+		{
+			ID:       MkID("panic-expected-string"),
+			expPanic: MkExpPanic("expected panic"),
+			panicked: true,
+			panicVal: "expected panic",
+		},
+		{
+			ID:           MkID("panic-expected-not-string"),
+			expPanic:     MkExpPanic("expected panic"),
+			panicked:     true,
+			panicVal:     someStruct{x: 42, y: 42.0},
+			expChkResult: true,
+			expTestLog: panicCheckIntro + "test: id\n" +
+				panicCheckIntro + "\t: Panic value:\n" +
+				panicCheckIntro + "\t\ttesthelper.someStruct{x:42, y:42}\n" +
+				panicCheckIntro +
+				"\t: a panic was seen but it was not a string:" +
+				" testhelper.someStruct\n" +
+				panicCheckIntro + "\t: Bad Panic\n",
+			expFailed: true,
+		},
+		{
+			ID:           MkID("panic-unexpected-string"),
+			panicked:     true,
+			panicVal:     "unexpected panic",
+			expChkResult: true,
+			expTestLog: panicCheckIntro + "test: id\n" +
+				panicCheckIntro + "\t: Panic value:\n" +
+				panicCheckIntro + "\t\t\"unexpected panic\"\n" +
+				panicCheckIntro + "\t: there was an unexpected panic\n" +
+				panicCheckIntro + "\t: Bad Panic\n",
+			expFailed: true,
+		},
+	}
+
+	mt := &MockT{}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			tcwp := testCaseWithPanic{
+				ID{Name: "id"},
+				tc.expPanic,
+			}
+
+			chkResult := CheckExpPanic(mt,
+				tc.panicked, tc.panicVal,
+				tcwp, tc.stackTrace)
+
+			DiffBool(t,
+				tc.IDStr(), "CheckExpPanic result",
+				chkResult, tc.expChkResult)
+
+			if chkResult {
+				testLog, testFailed, testFatal := mt.GetMockAll()
+
+				DiffMultiLineString(t, tc.IDStr(), "test log",
+					testLog, tc.expTestLog)
+				DiffBool(t, tc.IDStr(), "test failed",
+					testFailed, tc.expFailed)
+				DiffBool(t, tc.IDStr(), "test fatal",
+					testFatal, tc.expFatal)
+			}
+
+			mt.ResetMock()
+		})
+	}
+}
+
+func TestCheckExpPanicError(t *testing.T) {
+	type testCaseWithPanic struct {
+		ID
+		ExpPanic
+	}
+
+	type someStruct struct {
+		x int
+		y float64
+	}
+
+	testCases := []struct {
+		ID
+
+		panicked   bool
+		panicVal   any
+		stackTrace []byte
+
+		expPanic     ExpPanic
+		expChkResult bool
+		expTestLog   string
+		expFailed    bool
+		expFatal     bool
+	}{
+		{
+			ID: MkID("no-panic-expected"),
+		},
+		{
+			ID:       MkID("panic-expected-error"),
+			expPanic: MkExpPanic("expected panic"),
+			panicked: true,
+			panicVal: errors.New("expected panic"),
+		},
+		{
+			ID:           MkID("panic-expected-not-error"),
+			expPanic:     MkExpPanic("expected panic"),
+			panicked:     true,
+			panicVal:     someStruct{x: 42, y: 42.0},
+			expChkResult: true,
+			expTestLog: panicCheckIntro + "test: id\n" +
+				panicCheckIntro + "\t: Panic value:\n" +
+				panicCheckIntro + "\t\ttesthelper.someStruct{x:42, y:42}\n" +
+				panicCheckIntro +
+				"\t: a panic was seen but it was not an error:" +
+				" testhelper.someStruct\n" +
+				panicCheckIntro + "\t: Bad Panic\n",
+			expFailed: true,
+		},
+		{
+			ID:           MkID("panic-unexpected-error"),
+			panicked:     true,
+			panicVal:     errors.New("unexpected panic"),
+			expChkResult: true,
+			expTestLog: panicCheckIntro + "test: id\n" +
+				panicCheckIntro + "\t: Panic value:\n" +
+				panicCheckIntro +
+				"\t\t&errors.errorString{s:\"unexpected panic\"}\n" +
+				panicCheckIntro + "\t: there was an unexpected panic\n" +
+				panicCheckIntro + "\t: Bad Panic\n",
+			expFailed: true,
+		},
+	}
+
+	mt := &MockT{}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			tcwp := testCaseWithPanic{
+				ID{Name: "id"},
+				tc.expPanic,
+			}
+
+			chkResult := CheckExpPanicError(mt,
+				tc.panicked, tc.panicVal,
+				tcwp, tc.stackTrace)
+
+			DiffBool(t,
+				tc.IDStr(), "CheckExpPanicError result",
+				chkResult, tc.expChkResult)
+
+			if chkResult {
+				testLog, testFailed, testFatal := mt.GetMockAll()
+
+				DiffMultiLineString(t, tc.IDStr(), "test log",
+					testLog, tc.expTestLog)
+				DiffBool(t, tc.IDStr(), "test failed",
+					testFailed, tc.expFailed)
+				DiffBool(t, tc.IDStr(), "test fatal",
+					testFatal, tc.expFatal)
+			}
+
+			mt.ResetMock()
+		})
 	}
 }
