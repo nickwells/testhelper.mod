@@ -1,7 +1,9 @@
 package testhelper
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,20 +19,30 @@ import (
 // Only the Permission bits of the perms are used, any other values are
 // masked out before use.
 func MakeTempDir(name string, perms os.FileMode) func() {
-	err := os.Mkdir(name, perms&os.ModePerm)
+	cleanup, err := makeDirWithPerms(name, perms)
 	if err != nil {
 		panic(err)
+	}
+
+	return cleanup
+}
+
+// makeDirWithPerms creates a directory with the given name and
+// permissions. It returns a cleanup function and any error detected during
+// the operation. If err is non-nil the directory will not exist.
+func makeDirWithPerms(name string, perms os.FileMode) (func(), error) {
+	if err := os.Mkdir(name, perms&os.ModePerm); err != nil {
+		return func() {}, err
 	}
 
 	// Mkdir applies umask so this forces the desired permissions
-	err = os.Chmod(name, perms&os.ModePerm)
-	if err != nil {
+	if err := os.Chmod(name, perms&os.ModePerm); err != nil {
 		_ = os.Remove(name)
 
-		panic(err)
+		return func() {}, err
 	}
 
-	return func() { _ = os.Remove(name) }
+	return func() { _ = os.Remove(name) }, nil
 }
 
 // TempChmod will change the FileMode of the named file and return a function
@@ -74,26 +86,41 @@ func MakeTempDirCopy(fromDir string) (string, func() error, error) {
 // copyDirFromTo copies the contents of "from" into "to". It will call itself
 // recursively for subdirectories and return the first error encountered.
 // Both "from" and "to" directories should exist before it is called.
+//
+// This differs from the os.CopyFS in that it preserves permissions and only
+// copies directories and regular files.
 func copyDirFromTo(from, to string) error {
-	d, err := os.Open(from) //nolint:gosec
-	if err != nil {
-		return err
-	}
-	defer d.Close()
+	d, cleanup, err := openDirectory(from)
 
-	toBeCopied, err := d.Readdir(0)
+	defer cleanup()
+
 	if err != nil {
 		return err
 	}
 
-	for _, fi := range toBeCopied {
+	for {
+		fiList, err := d.Readdir(1)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+
+		if err != nil {
+			return err
+		}
+
+		if len(fiList) == 0 {
+			return errors.New("no FileInfo returned from Readdir")
+		}
+
+		fi := fiList[0]
+
 		if fi.IsDir() {
 			var (
 				newFromDir = filepath.Join(from, fi.Name())
 				newToDir   = filepath.Join(to, fi.Name())
 			)
 
-			err = os.Mkdir(newToDir, fi.Mode()&fs.ModePerm) //nolint:gosec
+			_, err = makeDirWithPerms(newToDir, fi.Mode()&fs.ModePerm)
 			if err != nil {
 				return err
 			}
@@ -121,10 +148,35 @@ func copyDirFromTo(from, to string) error {
 			}
 		} else {
 			return fmt.Errorf(
-				"only dirs & regular files can be copied, %q is neither",
-				fi.Name())
+				"only directories & regular files can be copied, %q is neither",
+				filepath.Join(from, fi.Name()))
 		}
 	}
 
 	return nil
+}
+
+// openDirectory opens the supplied directory name and confirms that it is
+// indeed a directory. It returns the open File, any errors and a cleanup
+// function that should be called when the directory is no longer needed.
+func openDirectory(dirname string) (*os.File, func(), error) {
+	d, err := os.Open(dirname) //nolint:gosec
+	if err != nil {
+		return nil, func() {}, err
+	}
+
+	fi, err := d.Stat()
+	if err != nil {
+		d.Close()
+
+		return nil, func() {}, err
+	}
+
+	if !fi.IsDir() {
+		d.Close()
+
+		return nil, func() {}, errors.New(dirname + " is not a directory")
+	}
+
+	return d, func() { d.Close() }, nil
 }
