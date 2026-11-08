@@ -218,7 +218,7 @@ func TestPanicSafe(t *testing.T) {
 			panicked, panicVal, stackTrace := PanicSafe(tc.f)
 
 			DiffBool(t, tc.IDStr(), "panicked", panicked, tc.expPanicked)
-			DiffValsReport(t, tc.IDStr(), "panic val", panicVal, tc.expPanicVal)
+			DiffAnyVal(t, tc.IDStr(), "panic val", panicVal, tc.expPanicVal)
 			ShouldContain(t, tc.IDStr(), "stack trace",
 				string(stackTrace), tc.expStack)
 		})

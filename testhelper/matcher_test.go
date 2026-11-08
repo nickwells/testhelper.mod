@@ -143,7 +143,7 @@ func TestCmpOtherMode(t *testing.T) {
 				tc.IDStr(), "differences",
 				len(m.differences), tc.expDiffCount)
 			if len(m.differences) > 0 {
-				DiffValsReport(t,
+				DiffAnyVal(t,
 					tc.IDStr(), "fileDiff",
 					m.differences[0], tc.expFileDiff)
 			}

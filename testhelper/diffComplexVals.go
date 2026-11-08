@@ -5,15 +5,15 @@ import (
 	"reflect"
 )
 
-// DiffValErr holds an error reflecting the difference between two interface
-// values. It is the type of error returned by the DiffVals func
-type DiffValErr struct {
+// diffValErr holds an error reflecting the difference between two interface
+// values. It is the type of error returned by the cmpAnyVals func
+type diffValErr struct {
 	dl  deepLoc
 	msg string
 }
 
 // Error returns a string expressing the DiffValErr
-func (dve DiffValErr) Error() string {
+func (dve diffValErr) Error() string {
 	return dve.dl.fullName + ": " + dve.msg
 }
 
@@ -61,7 +61,7 @@ func (dl *deepLoc) incr() {
 	dl.depth++
 
 	if dl.depth > maxDepth {
-		panic(DiffValErr{dl: *dl, msg: "undetected loop"})
+		panic(diffValErr{dl: *dl, msg: "undetected loop"})
 	}
 }
 
@@ -129,20 +129,21 @@ func (dl deepLoc) skip() bool {
 	return false
 }
 
-// DiffValsReport compares the actual against the expected value and reports
+// DiffAnyVal compares the actual against the expected value and reports
 // an error if they differ. The first parameter should be a testing.T
 // pointer.
 //
-// It returns true if the actual and expected values differ, false otherwise.
+// This can be used to compare and report any values and it will report the
+// difference. Generally, a more elegant test log will be generated if you
+// use a Diff... function that has been specifically written for your data
+// type. This is intended to 'fill in the gaps' for when you are comparing
+// bespoke data structures.
 //
-// See also [DiffVals]
-func DiffValsReport(t TI,
-	id, name string,
-	act, exp any, ignore ...[]string,
-) bool {
+// It returns true if the actual and expected values differ, false otherwise.
+func DiffAnyVal(t TI, id, name string, act, exp any, ignore ...[]string) bool {
 	t.Helper()
 
-	err := DiffVals(act, exp, ignore...)
+	err := cmpAnyVals(act, exp, ignore...)
 	if err != nil {
 		t.Log(id)
 		t.Log("\t: actual and expected values differ:", err)
@@ -154,7 +155,7 @@ func DiffValsReport(t TI,
 	return false
 }
 
-// DiffVals compares the actual and expected values and returns an error if
+// cmpAnyVals compares the actual and expected values and returns an error if
 // they are different. This differs from the reflect package function
 // DeepEqual in that the error shows which fields are different.
 //
@@ -163,22 +164,23 @@ func DiffValsReport(t TI,
 // ignore value containing the pair of values ["a", "b"] means to not compare
 // the field called "b" in the sub-struct called "a".
 //
-// See also [DiffValsReport]
-func DiffVals(actVal, expVal any, ignore ...[]string) error {
+// This generates the error value that [DiffAnyVal] checks before writing
+// the test log.
+func cmpAnyVals(actVal, expVal any, ignore ...[]string) error {
 	if actVal == nil && expVal == nil {
 		return nil
 	}
 
 	dl := makeDeepLoc(fmt.Sprintf("%T", actVal), ignore)
 	if actVal == nil {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "the actual value is nil, the expected value is not",
 		}
 	}
 
 	if expVal == nil {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "the expected value is nil, the actual value is not",
 		}
@@ -200,14 +202,14 @@ func diffVals(actVal, expVal reflect.Value, dl deepLoc) error { //nolint:cyclop
 	}
 
 	if !actVal.IsValid() {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "the actual value is invalid, the expected value is not",
 		}
 	}
 
 	if !expVal.IsValid() {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "the expected value is invalid, the actual value is not",
 		}
@@ -217,7 +219,7 @@ func diffVals(actVal, expVal reflect.Value, dl deepLoc) error { //nolint:cyclop
 	expType := expVal.Type()
 
 	if actType != expType {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("types differ. Actual: %s, expected: %s",
 				actType, expType),
@@ -277,7 +279,7 @@ func diffVals(actVal, expVal reflect.Value, dl deepLoc) error { //nolint:cyclop
 		return diffValsStruct(actVal, expVal, dl)
 	}
 
-	panic(DiffValErr{
+	panic(diffValErr{
 		dl:  dl,
 		msg: fmt.Sprintf("unchecked value kind: %s", actType.Kind()),
 	})
@@ -305,7 +307,7 @@ func diffValsMap(actVal, expVal reflect.Value, dl deepLoc) error {
 	eLen := len(eMapKeys)
 
 	if aLen != eLen {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("map lengths differ. Actual: %d, expected: %d",
 				aLen, eLen),
@@ -348,7 +350,7 @@ func diffValsSlice(actVal, expVal reflect.Value, dl deepLoc) error {
 	eLen := expVal.Len()
 
 	if aLen != eLen {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("slice lengths differ. Actual: %d, expected: %d",
 				aLen, eLen),
@@ -384,7 +386,7 @@ func diffValsArray(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsPointer returns an error if the two pointer values differ
 func diffValsPointer(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Pointer() != expVal.Pointer() {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "pointers differ",
 		}
@@ -396,7 +398,7 @@ func diffValsPointer(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsUintptr returns an error if the two uintptr values differ
 func diffValsUintptr(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Uint() != expVal.Uint() {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "uintptr pointers differ",
 		}
@@ -408,7 +410,7 @@ func diffValsUintptr(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsFunc returns an error if the two func values differ
 func diffValsFunc(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Pointer() != expVal.Pointer() {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "funcs differ. Actual instance is not equal to expected",
 		}
@@ -420,7 +422,7 @@ func diffValsFunc(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsChan returns an error if the two chan values differ
 func diffValsChan(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Pointer() != expVal.Pointer() {
-		return DiffValErr{
+		return diffValErr{
 			dl:  dl,
 			msg: "chans differ. Actual instance is not equal to expected",
 		}
@@ -432,7 +434,7 @@ func diffValsChan(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsBool returns an error if the two bool values differ
 func diffValsBool(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Bool() != expVal.Bool() {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("bool values differ. Actual: %t, expected: %t",
 				actVal.Bool(), expVal.Bool()),
@@ -445,7 +447,7 @@ func diffValsBool(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsString returns an error if the two string values differ
 func diffValsString(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.String() != expVal.String() {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("strings differ. Actual: %q, expected: %q",
 				actVal.String(), expVal.String()),
@@ -458,7 +460,7 @@ func diffValsString(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsInt returns an error if the two int values differ
 func diffValsInt(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Int() != expVal.Int() {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("int values differ. Actual: %d, expected: %d",
 				actVal.Int(), expVal.Int()),
@@ -471,7 +473,7 @@ func diffValsInt(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsUint returns an error if the two uint values differ
 func diffValsUint(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Uint() != expVal.Uint() {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("uint values differ. Actual: %d, expected: %d",
 				actVal.Uint(), expVal.Uint()),
@@ -484,7 +486,7 @@ func diffValsUint(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsFloat returns an error if the two float values differ
 func diffValsFloat(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Float() != expVal.Float() {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("float values differ. Actual: %g, expected: %g",
 				actVal.Float(), expVal.Float()),
@@ -497,7 +499,7 @@ func diffValsFloat(actVal, expVal reflect.Value, dl deepLoc) error {
 // diffValsComplex returns an error if the two complex values differ
 func diffValsComplex(actVal, expVal reflect.Value, dl deepLoc) error {
 	if actVal.Complex() != expVal.Complex() {
-		return DiffValErr{
+		return diffValErr{
 			dl: dl,
 			msg: fmt.Sprintf("complex values differ. Actual: %g, expected: %g",
 				actVal.Complex(), expVal.Complex()),
