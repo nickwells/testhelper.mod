@@ -52,7 +52,7 @@ func (t *MockT) Helper() {
 
 	n := runtime.Callers(skipCallers, callers)
 	if n == 0 {
-		panic("cannot find the program counter for the caller of Helper")
+		panic("cannot find the caller of Helper")
 	}
 
 	frames := runtime.CallersFrames(callers)
