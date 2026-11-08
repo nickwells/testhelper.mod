@@ -52,7 +52,7 @@ func (t *MockT) Helper() {
 
 	n := runtime.Callers(skipCallers, callers)
 	if n == 0 {
-		panic("cannot find the caller of Helper")
+		panic("cannot find the caller of the Helper function")
 	}
 
 	frames := runtime.CallersFrames(callers)
@@ -73,7 +73,7 @@ func (t *MockT) Fail() {
 
 // useFrame returns true if the given frame can be used to report the
 // file/line. This will be true if there are no helper functions given
-// (t.helperFunctions is nil) or if the program counter is not in
+// (t.helperFunctions is nil) or if the function name is not in
 // t.helperFunctions.
 func (t MockT) useFrame(f runtime.Frame) bool {
 	if t.helperFunctions == nil {
@@ -103,7 +103,7 @@ func (t *MockT) writeLog(s string) {
 
 	n := runtime.Callers(skipCallers, callers)
 	if n == 0 {
-		panic("cannot find the program counter for the caller of Helper")
+		panic("cannot find the caller of the Helper function")
 	}
 
 	file := "unknown"
