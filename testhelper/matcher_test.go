@@ -139,12 +139,11 @@ func TestCmpOtherMode(t *testing.T) {
 			m := &matcher{}
 			m.cmpOtherMode("act", "exp", tc.actMode, tc.expMode)
 
-			DiffInt(t,
-				tc.IDStr(), "differences",
+			DiffInt(t, tc.IDStr(), "difference count",
 				len(m.differences), tc.expDiffCount)
+
 			if len(m.differences) > 0 {
-				DiffAnyVal(t,
-					tc.IDStr(), "fileDiff",
+				DiffAnyVal(t, tc.IDStr(), "fileDiff",
 					m.differences[0], tc.expFileDiff)
 			}
 		})

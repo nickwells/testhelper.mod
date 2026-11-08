@@ -178,7 +178,7 @@ func reportMissingEntry(t TI, fd fileDiff) {
 }
 
 // reportFileDiff generates test log entries for the given fileDiff
-func reportFileDiff(t TI, fd, prevFd fileDiff) {
+func reportFileDiff(t TI, fd, prevFd fileDiff) { //nolint:cyclop
 	t.Helper()
 
 	reportFileDiffNames(t, fd, prevFd)

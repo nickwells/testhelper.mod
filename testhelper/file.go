@@ -89,7 +89,7 @@ func MakeTempDirCopy(fromDir string) (string, func() error, error) {
 //
 // This differs from the os.CopyFS in that it preserves permissions and only
 // copies directories and regular files.
-func copyDirFromTo(from, to string) error {
+func copyDirFromTo(from, to string) error { //nolint:cyclop
 	d, cleanup, err := openDirectory(from)
 
 	defer cleanup()

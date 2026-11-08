@@ -56,6 +56,8 @@ func (m *matcher) addDiff(fd fileDiff) {
 // file system object. If they differ the supplied fileDiff object is filled
 // in with the appropriate details and the matcher is updated with the newly
 // populated fileDiff.
+//
+//nolint:cyclop
 func (m *matcher) cmpFileType(act, exp string, actMode, expMode fs.FileMode) {
 	actFileType := actMode & fs.ModeType
 	expFileType := expMode & fs.ModeType
