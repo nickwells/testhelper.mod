@@ -1,0 +1,9 @@
+    diffFile_test.go:99: 	: 2 differences found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: path/name
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: the permissions differ
+    diffFile_test.go:99: 		: permissions of expected: 0700
+    diffFile_test.go:99: 		:   permissions of actual: 0000
+    diffFile_test.go:99: 	: contents differ
+    diffFile_test.go:99: 		: some more details

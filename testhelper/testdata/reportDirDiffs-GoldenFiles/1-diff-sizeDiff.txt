@@ -1,0 +1,8 @@
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: path/name
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: the file sizes differ
+    diffFile_test.go:99: 	: expected size: 43
+    diffFile_test.go:99: 	:   actual size: 42
+    diffFile_test.go:99: 	:          diff:  1

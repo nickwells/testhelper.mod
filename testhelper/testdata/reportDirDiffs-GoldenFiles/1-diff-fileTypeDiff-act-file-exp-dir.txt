@@ -1,0 +1,7 @@
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: path/name
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: the file types differ
+    diffFile_test.go:99: 		: type of expected: directory
+    diffFile_test.go:99: 		:   type of actual: regular file

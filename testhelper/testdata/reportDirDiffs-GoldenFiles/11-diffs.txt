@@ -1,0 +1,34 @@
+    diffFile_test.go:99: 	: 11 differences found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: path/name
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: the permissions differ
+    diffFile_test.go:99: 		: permissions of expected: 0700
+    diffFile_test.go:99: 		:   permissions of actual: 0000
+    diffFile_test.go:99: 	: the non-file-type/non-permission modes differ
+    diffFile_test.go:99: 		: mode of expected: setgid
+    diffFile_test.go:99: 		:   mode of actual: setuid
+    diffFile_test.go:99: 	: contents differ
+    diffFile_test.go:99: 		: some more details
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name1
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name2
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name3
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name4
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name5
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name6
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	: expected: path/name7
+    diffFile_test.go:99: 	: this entry is missing (it is present in actual)
+    diffFile_test.go:99: 	: remaining differences not shown

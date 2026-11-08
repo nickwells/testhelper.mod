@@ -1,0 +1,4 @@
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: this entry is missing (it is present in expected)

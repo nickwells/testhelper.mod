@@ -1,0 +1,11 @@
+    diffFile_test.go:99: 	: 2 differences found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: path/name
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: contents differ
+    diffFile_test.go:99: 		: some more details
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: path2/name
+    diffFile_test.go:99: 	:   actual: path2/name
+    diffFile_test.go:99: 	: contents differ
+    diffFile_test.go:99: 		: some more details

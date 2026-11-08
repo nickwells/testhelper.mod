@@ -1,0 +1,2 @@
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: UNEXPECTED difference kind - noDiff

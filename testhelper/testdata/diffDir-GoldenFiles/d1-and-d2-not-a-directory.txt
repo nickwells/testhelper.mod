@@ -1,0 +1,10 @@
+    diffFile_test.go:99: id
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: testdata/diffDir-data/test5d2/file1
+    diffFile_test.go:99: 	:   actual: testdata/diffDir-data/test5d1/file1
+    diffFile_test.go:99: 	: file type is not as required
+    diffFile_test.go:99: 		: type of actual: regular file
+    diffFile_test.go:99: 		: type of expected: regular file
+    diffFile_test.go:99: 		: file type must be directory
+    diffFile_test.go:99: 	: directory content is incorrect

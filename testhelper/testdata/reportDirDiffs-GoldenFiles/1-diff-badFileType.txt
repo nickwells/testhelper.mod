@@ -1,0 +1,6 @@
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: ---------- path name:
+    diffFile_test.go:99: 	:   actual: path/name
+    diffFile_test.go:99: 	: file type is not as required
+    diffFile_test.go:99: 		: type of actual: regular file
+    diffFile_test.go:99: 		: must be directory

@@ -1,0 +1,12 @@
+    diffFile_test.go:99: id
+    diffFile_test.go:99: 	: 2 differences found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: testdata/diffDir-data/test2d2/entry1
+    diffFile_test.go:99: 	:   actual: testdata/diffDir-data/test2d1/entry1
+    diffFile_test.go:99: 	: the file types differ
+    diffFile_test.go:99: 		: type of expected: directory
+    diffFile_test.go:99: 		:   type of actual: regular file
+    diffFile_test.go:99: 	: the permissions differ
+    diffFile_test.go:99: 		: permissions of expected: 0775
+    diffFile_test.go:99: 		:   permissions of actual: 0664
+    diffFile_test.go:99: 	: directory content is incorrect

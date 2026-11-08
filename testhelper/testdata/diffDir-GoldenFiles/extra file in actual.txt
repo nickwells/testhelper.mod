@@ -1,0 +1,7 @@
+    file_test.go:99: id
+    file_test.go:99: 	: 1 difference found
+    file_test.go:99: 	: ---------- file name:
+    file_test.go:99: 	: expected: testdata/diffDir-data/test5d2/file2
+    file_test.go:99: 	: this entry is missing
+    file_test.go:99: 	:     it is present in actual
+    file_test.go:99: 	: directory content is incorrect

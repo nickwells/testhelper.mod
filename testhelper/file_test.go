@@ -132,3 +132,60 @@ func TestTempChmodNoFile(t *testing.T) {
 			err)
 	}
 }
+
+func TestMakeTempDirCopy(t *testing.T) {
+	testCases := []struct {
+		testhelper.ID
+		testhelper.ExpErr
+		fromDir string
+	}{
+		{
+			ID:      testhelper.MkID("just-files"),
+			fromDir: "testdata/copyDir/justfiles",
+		},
+		{
+			ID:      testhelper.MkID("files-and-dirs"),
+			fromDir: "testdata/copyDir/filesAndDirs",
+		},
+		{
+			ID: testhelper.MkID("files-and-symlinks"),
+			ExpErr: testhelper.MkExpErr(
+				`only directories & regular files can be copied,` +
+					` "testdata/copyDir/filesAndSymlinks/symlink1"` +
+					` is neither`),
+			fromDir: "testdata/copyDir/filesAndSymlinks",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			dirName, cleanup, err := testhelper.MakeTempDirCopy(tc.fromDir)
+			testhelper.CheckExpErr(t, err, tc)
+
+			if err == nil {
+				testhelper.DiffDirIgnoreTopDirPerms(t,
+					tc.IDStr(), "directory",
+					dirName, tc.fromDir)
+			}
+
+			cleanupErrExpected := struct {
+				testhelper.ID
+				testhelper.ExpErr
+			}{
+				ID: testhelper.MkID(tc.Name + " - cleanup"),
+			}
+			err = cleanup()
+			testhelper.CheckExpErr(t, err, cleanupErrExpected)
+
+			if err == nil {
+				_, err := os.Lstat(dirName)
+				if err == nil {
+					t.Log(tc.IDStr())
+					t.Errorf(
+						"\t: after cleanup the temp dir (%q) still exists",
+						dirName)
+				}
+			}
+		})
+	}
+}

@@ -1,0 +1,10 @@
+    diffFile_test.go:99: id
+    diffFile_test.go:99: 	: 1 difference found
+    diffFile_test.go:99: 	: ---------- path names:
+    diffFile_test.go:99: 	: expected: testdata/diffDir-data/test3d2/file1
+    diffFile_test.go:99: 	:   actual: testdata/diffDir-data/test3d1/file1
+    diffFile_test.go:99: 	: the file sizes differ
+    diffFile_test.go:99: 	: expected size: 23
+    diffFile_test.go:99: 	:   actual size: 47
+    diffFile_test.go:99: 	:          diff: 24
+    diffFile_test.go:99: 	: directory content is incorrect
