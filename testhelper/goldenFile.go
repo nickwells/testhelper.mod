@@ -239,7 +239,7 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, val []byte) bool {
 	if !ok {
 		if gfc.UpdFlagName != "" {
 			t.Log("\t: To update the golden file")
-			t.Errorf("\t: pass %q to 'go test'", "-"+gfc.UpdFlagName)
+			t.Errorf("\t\t: pass %q to 'go test'", "-"+gfc.UpdFlagName)
 		}
 
 		t.Error("\t: Actual\n" + string(val))
@@ -260,14 +260,14 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, val []byte) bool {
 
 	if gfc.UpdFlagName != "" {
 		t.Log("\t: To update the golden file")
-		t.Errorf("\t: pass %q to 'go test'", "-"+gfc.UpdFlagName)
+		t.Errorf("\t\t: pass %q to 'go test'", "-"+gfc.UpdFlagName)
 	}
 
 	if gfc.keepBadResultsFlag {
 		keepBadResults(t, gfPath, val)
 	} else if gfc.KeepBadResultsFlagName != "" {
 		t.Log("\t: To keep the (bad) Actual results for later investigation")
-		t.Errorf("\t: pass %q to 'go test'", "-"+gfc.KeepBadResultsFlagName)
+		t.Errorf("\t\t: pass %q to 'go test'", "-"+gfc.KeepBadResultsFlagName)
 	}
 
 	return false
