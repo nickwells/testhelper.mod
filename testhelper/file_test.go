@@ -2,16 +2,16 @@ package testhelper_test
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/nickwells/testhelper.mod/v2/testhelper"
 )
 
 func TestMakeTempDir(t *testing.T) {
-	const (
-		tempDir = "testdata/temp.dir"
-		perms   = os.FileMode(0o555)
-	)
+	const perms = os.FileMode(0o555)
+
+	tempDir := filepath.Join("testdata", "temp.dir")
 
 	var cleanup func()
 
@@ -64,10 +64,9 @@ func TestMakeTempDir(t *testing.T) {
 }
 
 func TestTempChmod(t *testing.T) {
-	const (
-		fName    = "testdata/file"
-		permMask = os.FileMode(0o555)
-	)
+	const permMask = os.FileMode(0o555)
+
+	fName := filepath.Join("testdata", "perm-change-file")
 
 	fi, err := os.Stat(fName)
 	if err != nil {
