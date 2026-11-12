@@ -1,0 +1,132 @@
+package testhelper_test
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/nickwells/testhelper.mod/v2/testhelper"
+)
+
+const testDirIntro = "    testDir_test.go:99: "
+
+func TestMakeTestDataDir(t *testing.T) {
+	const tdName = "testdata/tmpDir.TestName"
+
+	testCases := []struct {
+		testhelper.ID
+		dirMap           testhelper.DirMap
+		expNonNilDirMap  bool
+		expNonNilCleanup bool
+		expTestLog       string
+		expFailed        bool
+		expFatal         bool
+	}{
+		{
+			ID:               testhelper.MkID("all good - no map entries"),
+			dirMap:           testhelper.DirMap{},
+			expNonNilDirMap:  true,
+			expNonNilCleanup: true,
+		},
+		{
+			ID: testhelper.MkID("map has dup entries"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename: "file1",
+				},
+				"k2": {
+					Filename: "file1",
+				},
+			},
+			expTestLog: testDirIntro +
+				"map entries \"k1\" and \"k2\" both have filename: \"" +
+				tdName + "/file1" + "\"\n" +
+				testDirIntro + "\t: duplicate filename\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
+			ID: testhelper.MkID("map has non-local entry"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename: filepath.Join("..", "..", "file1"),
+				},
+			},
+			expTestLog: testDirIntro + "k1\n" +
+				testDirIntro + "\t:      filename: \"../../file1\"\n" +
+				testDirIntro + "\t:   joined name: \"file1\"\n" +
+				testDirIntro + "\t: doesn't start: \"" + tdName + "\"\n" +
+				testDirIntro + "\t: bad filename\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
+			ID: testhelper.MkID("bad perms"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename: "file1",
+					Perms:    0o7777,
+				},
+			},
+			expTestLog: testDirIntro + "k1\n" +
+				testDirIntro + "\t:  perms: 0o00000007777 != 0o00000000777\n" +
+				testDirIntro + "\t: extras: 0o00000007000\n" +
+				testDirIntro + "\t: mode bits are not all permissions\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
+			ID: testhelper.MkID("content missing"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename:   "file1",
+					HasContent: true,
+				},
+			},
+			expTestLog: testDirIntro + "k1\n" +
+				testDirIntro + "\t: no content provided\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+	}
+
+	for _, tc := range testCases {
+		mt := &testhelper.MockT{}
+
+		t.Run(tc.Name, func(t *testing.T) {
+			dm, cleanup := tc.dirMap.MakeTestDataDir(mt)
+
+			testhelper.DiffBool(t,
+				tc.IDStr(), "non-nil dir map",
+				dm != nil, tc.expNonNilDirMap)
+
+			testhelper.DiffBool(t,
+				tc.IDStr(), "non-nil cleanup func",
+				cleanup != nil, tc.expNonNilCleanup)
+
+			if cleanup != nil {
+				defer cleanup()
+			}
+
+			testLog, testFailed, testFatal := mt.GetMockAll()
+
+			testhelper.DiffMultiLineString(t, tc.IDStr(), "test log",
+				testLog, tc.expTestLog)
+			testhelper.DiffBool(t, tc.IDStr(), "test failed",
+				testFailed, tc.expFailed)
+			testhelper.DiffBool(t, tc.IDStr(), "test fatal",
+				testFatal, tc.expFatal)
+
+			mt.ResetMock()
+		})
+	}
+
+	_, err := os.Lstat(tdName)
+
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Logf("temp directory %q", tdName)
+		t.Error("still exists after the tests have completed")
+	}
+}
