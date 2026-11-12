@@ -10,6 +10,7 @@ import (
 // TI is an interface that the testhelper functions accept which matches
 // the testing.T methods that they use. It allows us to test the functions.
 type TI interface {
+	Name() string
 	Helper()
 	Error(...any)
 	Errorf(string, ...any)
@@ -37,7 +38,23 @@ type MockT struct {
 	failed bool
 	fatal  bool
 
+	name string
+
 	helperFunctions map[string]struct{}
+}
+
+// Name mocks the testing.T Name method
+func (t *MockT) Name() string {
+	if t.name == "" {
+		return "TestName"
+	}
+
+	return t.name
+}
+
+// SetName sets the value to be returned by the Name method
+func (t *MockT) SetName(name string) {
+	t.name = name
 }
 
 // Helper mocks the testing.T Helper method
