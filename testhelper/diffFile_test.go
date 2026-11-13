@@ -7,17 +7,16 @@ import (
 )
 
 const (
-	testDataDir          = "testdata"
 	diffDirSubDir        = "diffDir-GoldenFiles"
 	diffFileSubDir       = "diffFile-GoldenFiles"
 	reportDirDiffsSubDir = "reportDirDiffs-GoldenFiles"
 )
 
 var gfcDiffDir = GoldenFileCfg{
-	DirNames:               []string{testDataDir, diffDirSubDir},
+	DirNames:               []string{diffDirSubDir},
 	Sfx:                    "txt",
-	UpdFlagName:            "upd-diffDir-files",
-	KeepBadResultsFlagName: "keep-bad-diffDir-results",
+	UpdFlagName:            "upd-files-diffDir",
+	KeepBadResultsFlagName: "keep-bad-results-diffDir",
 }
 
 func init() {
@@ -26,10 +25,10 @@ func init() {
 }
 
 var gfcDiffFile = GoldenFileCfg{
-	DirNames:               []string{testDataDir, diffFileSubDir},
+	DirNames:               []string{diffFileSubDir},
 	Sfx:                    "txt",
-	UpdFlagName:            "upd-diffFile-files",
-	KeepBadResultsFlagName: "keep-bad-diffFile-results",
+	UpdFlagName:            "upd-files-diffFile",
+	KeepBadResultsFlagName: "keep-bad-results-diffFile",
 }
 
 func init() {
@@ -38,10 +37,10 @@ func init() {
 }
 
 var gfcReportDirDiffs = GoldenFileCfg{
-	DirNames:               []string{testDataDir, reportDirDiffsSubDir},
+	DirNames:               []string{reportDirDiffsSubDir},
 	Sfx:                    "txt",
-	UpdFlagName:            "upd-reportDirDiffs-files",
-	KeepBadResultsFlagName: "keep-bad-reportDirDiffs-results",
+	UpdFlagName:            "upd-files-reportDirDiffs",
+	KeepBadResultsFlagName: "keep-bad-results-reportDirDiffs",
 }
 
 func init() {
