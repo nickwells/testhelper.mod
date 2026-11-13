@@ -231,7 +231,7 @@ func DiffMultiLineString[S ~string](
 			}
 		}
 
-		if DiffSliceString(t, id, name+" lines", actStrSlice, expStrSlice) {
+		if DiffSliceString(t, id, name, actStrSlice, expStrSlice) {
 			stringsDiffer = true
 		}
 	}
