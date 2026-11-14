@@ -136,9 +136,30 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 			return nil
 		}
 
+		if dme.HasContent && !dme.Exists {
+			t.Log(k)
+			t.Fatal("\t: content has been given for a non-existent file")
+
+			return nil
+		}
+
+		if dme.HasContent && dme.IsDir {
+			t.Log(k)
+			t.Fatal("\t: content has been given for a directory")
+
+			return nil
+		}
+
 		if dme.HasContent && dme.Content == "" {
 			t.Log(k)
 			t.Fatal("\t: no content provided")
+
+			return nil
+		}
+
+		if !dme.HasContent && dme.Content != "" {
+			t.Log(k)
+			t.Fatal("\t: content provided but HasContent is not set")
 
 			return nil
 		}

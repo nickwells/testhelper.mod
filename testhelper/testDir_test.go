@@ -82,11 +82,61 @@ func TestMakeTestDataDir(t *testing.T) {
 			dirMap: testhelper.DirMap{
 				"k1": {
 					Filename:   "file1",
+					Exists:     true,
 					HasContent: true,
 				},
 			},
 			expTestLog: testDirIntro + "k1\n" +
 				testDirIntro + "\t: no content provided\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
+			ID: testhelper.MkID("content present but HasContent == false"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename:   "file1",
+					Exists:     true,
+					HasContent: false,
+					Content:    "some content",
+				},
+			},
+			expTestLog: testDirIntro + "k1\n" +
+				testDirIntro +
+				"\t: content provided but HasContent is not set\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
+			ID: testhelper.MkID("content given for a non-existent file"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename:   "file1",
+					Exists:     false,
+					HasContent: true,
+					Content:    "some content",
+				},
+			},
+			expTestLog: testDirIntro + "k1\n" +
+				testDirIntro +
+				"\t: content has been given for a non-existent file\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
+			ID: testhelper.MkID("content given for a directory"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename:   "dir",
+					IsDir:      true,
+					Exists:     true,
+					HasContent: true,
+					Content:    "some content",
+				},
+			},
+			expTestLog: testDirIntro + "k1\n" +
+				testDirIntro +
+				"\t: content has been given for a directory\n",
 			expFailed: true,
 			expFatal:  true,
 		},
