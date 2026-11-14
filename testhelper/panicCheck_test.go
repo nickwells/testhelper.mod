@@ -219,7 +219,7 @@ func TestPanicSafe(t *testing.T) {
 
 			DiffBool(t, tc.IDStr(), "panicked", panicked, tc.expPanicked)
 			DiffAnyVal(t, tc.IDStr(), "panic val", panicVal, tc.expPanicVal)
-			ShouldContain(t, tc.IDStr(), "stack trace",
+			DiffStringContains(t, tc.IDStr(), "stack trace",
 				string(stackTrace), tc.expStack)
 		})
 	}

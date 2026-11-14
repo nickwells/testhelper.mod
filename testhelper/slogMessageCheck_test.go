@@ -91,9 +91,6 @@ func TestCheckExpLogMessages(t *testing.T) {
 		unloggedAttr = slog.String("unlogged", "value")
 	)
 
-	testLogCommonStart := slogMCIntro + "test: ID\n" +
-		slogMCIntro + "\t: an unexpected slog message value was seen:\n"
-
 	testCases := []struct {
 		ID
 
@@ -138,11 +135,13 @@ func TestCheckExpLogMessages(t *testing.T) {
 					attrs: []any{loggedAttr},
 				},
 			},
-			expTestLog: testLogCommonStart +
-				slogMCIntro + "\t\tmsg=\"" + loggedMsg + "\" logged=value\n" +
-				slogMCIntro + "\t: it should contain:\n" +
-				slogMCIntro + "\t\tmsg=\"" + unloggedMsg + "\"\n" +
-				slogMCIntro + "\t: Parts of the string were missing\n" +
+			expTestLog: slogMCIntro + "test: ID\n" +
+				slogMCIntro + "\t: actual slog message:" +
+				" \"msg=\\\"" + loggedMsg + "\\\" logged=value\"\n" +
+				slogMCIntro +
+				"\t: should contain, but doesn't, the following parts:\n" +
+				slogMCIntro + "\t\t\"msg=\\\"" + unloggedMsg + "\\\"\"\n" +
+				slogMCIntro + "\t: slog message is incorrect\n" +
 				slogMCIntro + "test: ID: errors found: 1\n",
 			expFailed: true,
 		},
@@ -162,11 +161,13 @@ func TestCheckExpLogMessages(t *testing.T) {
 					attrs: []any{unloggedAttr},
 				},
 			},
-			expTestLog: testLogCommonStart +
-				slogMCIntro + "\t\tmsg=\"" + loggedMsg + "\" logged=value\n" +
-				slogMCIntro + "\t: it should contain:\n" +
-				slogMCIntro + "\t\tunlogged=value\n" +
-				slogMCIntro + "\t: Parts of the string were missing\n" +
+			expTestLog: slogMCIntro + "test: ID\n" +
+				slogMCIntro + "\t: actual slog message:" +
+				" \"msg=\\\"" + loggedMsg + "\\\" logged=value\"\n" +
+				slogMCIntro +
+				"\t: should contain, but doesn't, the following parts:\n" +
+				slogMCIntro + "\t\t\"unlogged=value\"\n" +
+				slogMCIntro + "\t: slog message is incorrect\n" +
 				slogMCIntro + "test: ID: errors found: 1\n",
 			expFailed: true,
 		},
@@ -297,10 +298,7 @@ func TestCheckExpLogMessages(t *testing.T) {
 				ExpSlogMsgList
 			}
 
-			tcwid := testCaseWithID{
-				ID:             ID{Name: "ID"},
-				ExpSlogMsgList: esml,
-			}
+			tcwid := testCaseWithID{ID{Name: "ID"}, esml}
 
 			CheckExpSlogMessages(mt, loggedMessages, tcwid)
 

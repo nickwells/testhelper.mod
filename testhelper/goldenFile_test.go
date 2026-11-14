@@ -306,7 +306,7 @@ func TestWriteFile(t *testing.T) {
 			ID:       MkID("non-local file"),
 			filename: tmpDirFName,
 			val:      "TEST: non-local-file",
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: bad test filename: \"" + tmpDirFName + "\"\n" +
 				gfIntro + "\t: it is not local to the test directory\n" +
 				gfIntro + "\t: the test file has not been written\n",
@@ -316,7 +316,7 @@ func TestWriteFile(t *testing.T) {
 			ID:       MkID("file in unwriteable dir"),
 			filename: gfdm[gfdmNoWriteDirFile].Filename,
 			val:      "TEST: file-in-unwriteable-dir",
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: couldn't write the test file: \"" +
 				gfdm[gfdmNoWriteDirFile].Filename + "\"\n" +
 				gfIntro + "\t: error: open " +
@@ -327,7 +327,7 @@ func TestWriteFile(t *testing.T) {
 			ID:       MkID("unwriteable file"),
 			filename: gfdm[gfdmUnwriteableFile].Filename,
 			val:      "TEST: unwriteable-file",
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: couldn't write the test file: \"" +
 				gfdm[gfdmUnwriteableFile].Filename + "\"\n" +
 				gfIntro + "\t: error: open " +
@@ -356,7 +356,7 @@ func TestWriteFile(t *testing.T) {
 
 		t.Run(tc.Name, func(t *testing.T) {
 			writeOK := GoldenFileCfg{}.writeFile(mt,
-				"testID", tc.filename, "test",
+				"test: ID", tc.filename, "test",
 				[]byte(tc.val))
 
 			DiffBool(t, tc.IDStr(), tc.filename, writeOK, tc.expWriteOK)
@@ -454,7 +454,7 @@ func TestKeepBadResults(t *testing.T) {
 			filename:      gfdm[gfdmNoWriteDirFile].Filename,
 			val:           "TestKeepBadResults: bad-results",
 			expFileExists: false,
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: couldn't write the bad results file: \"" +
 				gfdm[gfdmNoWriteDirFile].Filename + badResultsSuffix + "\"\n" +
 				gfIntro + "\t: error: open " +
@@ -468,7 +468,7 @@ func TestKeepBadResults(t *testing.T) {
 		mt := &MockT{}
 
 		t.Run(tc.Name, func(t *testing.T) {
-			tc.gfc.keepBadResults(mt, "testID", tc.filename, []byte(tc.val))
+			tc.gfc.keepBadResults(mt, "test: ID", tc.filename, []byte(tc.val))
 
 			badResultsFilename := tc.filename + badResultsSuffix
 
@@ -624,7 +624,7 @@ func TestGfContentsMatch(t *testing.T) {
 			ID:       MkID("unreadable file"),
 			filename: gfdm[gfdmUnreadableFile].Filename,
 			val:      "TestGfContentsMatch: any value",
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: couldn't save the original contents\n" +
 				gfIntro + "\t: couldn't read the golden file: \"" +
 				gfdm[gfdmUnreadableFile].Filename + "\"\n" +
@@ -640,7 +640,7 @@ func TestGfContentsMatch(t *testing.T) {
 
 		t.Run(tc.Name, func(t *testing.T) {
 			noChange := GoldenFileCfg{}.contentsMatch(mt,
-				"testID", tc.filename,
+				"test: ID", tc.filename,
 				[]byte(tc.val))
 
 			DiffBool(t,
@@ -712,7 +712,7 @@ func TestGetExpVal(t *testing.T) {
 		{
 			ID:       MkID("bad - missing file1"),
 			filename: gfdm[gfdmMissingFile1].Filename,
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro +
 				"\t: couldn't read the expected value from the golden file \"" +
 				gfdm[gfdmMissingFile1].Filename + "\"\n" +
@@ -754,7 +754,7 @@ func TestGetExpVal(t *testing.T) {
 			gfc:           GoldenFileCfg{updFlag: true},
 			expFileExists: true,
 			expContent:    gfdm[gfdmUnwriteableFile].Content,
-			expTestLog: gfIntro + "testID\n" +
+			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: couldn't write the golden file: \"" +
 				gfdm[gfdmUnwriteableFile].Filename + "\"\n" +
 				gfIntro + "\t: error: open " +
@@ -768,7 +768,7 @@ func TestGetExpVal(t *testing.T) {
 
 		t.Run(tc.Name, func(t *testing.T) {
 			ev, gotEV := tc.gfc.getExpVal(mt,
-				"testID", tc.filename,
+				"test: ID", tc.filename,
 				[]byte(tc.val))
 
 			DiffBool(t,

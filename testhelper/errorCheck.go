@@ -53,26 +53,26 @@ func CheckExpErr(t TI, err error, tce TestCaseWithErr) bool {
 }
 
 // CheckExpErrWithID calls CheckError using the details from the TestErr to
-// supply the parameters. The testID is supplied separately. It will return
+// supply the parameters. The test id is supplied separately. It will return
 // false if the error is not as expected.
-func CheckExpErrWithID(t TI, testID string, err error, te TestErr) bool {
+func CheckExpErrWithID(t TI, id string, err error, te TestErr) bool {
 	t.Helper()
 
-	return CheckError(t, testID, err, te.ErrExpected(), te.ErrShldCont())
+	return CheckError(t, id, err, te.ErrExpected(), te.ErrShldCont())
 }
 
 // CheckError checks that the error is nil if it is not expected, that it is
 // non-nil if it is expected and that it contains the expected content if it
 // is expected and non-nil. It will return false if there is any problem with
 // the error, true otherwise.
-func CheckError(t TI, testID string, err error,
+func CheckError(t TI, id string, err error,
 	expected bool, shouldContain []string,
 ) bool {
 	t.Helper()
 
 	if err != nil {
 		if !expected {
-			t.Log(testID)
+			t.Log(id)
 			t.Log("\t: unexpected error:")
 			t.Logf("\t\t%q", err)
 			t.Errorf("\t: no error was expected")
@@ -80,11 +80,11 @@ func CheckError(t TI, testID string, err error,
 			return false
 		}
 
-		return !ShouldContain(t, testID, "error", err.Error(), shouldContain)
+		return !DiffStringContains(t, id, "error", err.Error(), shouldContain)
 	}
 
 	if expected {
-		t.Log(testID)
+		t.Log(id)
 		t.Error("\t: an error was expected but none was returned")
 
 		return false

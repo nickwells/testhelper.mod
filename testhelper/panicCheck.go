@@ -114,7 +114,7 @@ func CheckExpPanicError(t TI,
 //
 // The stackTrace parameter is optional (variadic); if more than one is given
 // only the first is used.
-func PanicCheckString(t TI, testID string,
+func PanicCheckString(t TI, id string,
 	panicked, panicExpected bool,
 	panicVal any, shouldContain []string,
 	stackTrace ...[]byte,
@@ -123,7 +123,7 @@ func PanicCheckString(t TI, testID string,
 
 	msgs := badPanicString(panicked, panicExpected, panicVal, shouldContain)
 	if len(msgs) > 0 {
-		t.Log(testID)
+		t.Log(id)
 
 		if len(stackTrace) > 0 &&
 			len(stackTrace[0]) > 0 {
@@ -142,7 +142,7 @@ func PanicCheckString(t TI, testID string,
 //
 // The stackTrace parameter is optional (variadic); if more than one is given
 // only the first is used.
-func PanicCheckError(t TI, testID string,
+func PanicCheckError(t TI, id string,
 	panicked, panicExpected bool,
 	panicVal any, shouldContain []string,
 	stackTrace ...[]byte,
@@ -151,7 +151,7 @@ func PanicCheckError(t TI, testID string,
 
 	msgs := badPanicError(panicked, panicExpected, panicVal, shouldContain)
 	if len(msgs) > 0 {
-		t.Log(testID)
+		t.Log(id)
 
 		if len(stackTrace) > 0 &&
 			len(stackTrace[0]) > 0 {
@@ -165,16 +165,23 @@ func PanicCheckError(t TI, testID string,
 }
 
 // ReportUnexpectedPanic will check if panicked is true and will report the
-// unexpected panic if true. it returns the panicked value
-func ReportUnexpectedPanic(t TI, testID string,
-	panicked bool, panicVal any, stackTrace []byte,
+// unexpected panic if so. It returns the panicked value. The last parameter
+// (the stack trace) is optional (variadic) and will be skipped if not
+// present. If it is present only the first trace will be used, any other
+// values will be silently ignored.
+func ReportUnexpectedPanic(t TI, id string,
+	panicked bool, panicVal any, stackTrace ...[]byte,
 ) bool {
 	t.Helper()
 
 	if panicked {
-		t.Log(testID)
+		t.Log(id)
 		t.Logf("\t: panic: %v", panicVal)
-		t.Log("\t: At: ", string(stackTrace))
+
+		if len(stackTrace) > 0 {
+			t.Log("\t: At: ", string(stackTrace[0]))
+		}
+
 		t.Error("\t: An unexpected panic was seen")
 	}
 

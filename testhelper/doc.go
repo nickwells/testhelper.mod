@@ -7,8 +7,8 @@ The functions where a 't *testing.T' or a 't testhelper.TI' is passed will
 mark themselves as helpers by calling t.Helper(). These will also report the
 error themselves.
 
-The testID parameter that many of the helpers take should be a string which
-can identify the instance of the test that is being run. For instance, if you
+The id parameter that many of the helpers take should be a string which can
+identify the instance of the test that is being run. For instance, if you
 have a slice of test cases you might want this string to include the index of
 the test and possibly some descriptive name. It might be created and used as
 follows:
@@ -34,21 +34,20 @@ testhelper.ID member. Then the testcase ID can be initialised with the MkID
 func. The ID string can then be created with the IDStr() func defined on the
 testhelper.ID as follows:
 
-	testcases := []struct{
-	    testhelper.ID
-	    ...
-	}{
-	    {
-	        ID: testhelper.MkID("whatever"),
-	    },
-	}
-	...
-	for _, tc := range testcases {
-	    tcID := tc.IDStr()
-	    ...
-	    testhelper.SomeFunc(t, tcID, ...)
-	    ...
-	}
+		testcases := []struct{
+		    testhelper.ID
+		    ...
+		}{
+		    {
+		        ID: testhelper.MkID("whatever"),
+		    },
+		}
+		...
+		for _, tc := range testcases {
+		    ...
+	        testhelper.SomeFunc(t, tc.IDStr(), ...)
+		    ...
+		}
 
 This way of constructing a test case struct has the advantage that the
 constructed ID string gives more information about where the test was

@@ -43,11 +43,11 @@ func TestCheckError(t *testing.T) {
 			ExpErr: testhelper.MkExpErr("error expected"),
 			actErr: errors.New("unexpected"),
 			expTestLog: errorCheckIntro + "id\n" +
-				errorCheckIntro + "\t: an unexpected error value was seen:\n" +
-				errorCheckIntro + "\t\tunexpected\n" +
-				errorCheckIntro + "\t: it should contain:\n" +
-				errorCheckIntro + "\t\terror expected\n" +
-				errorCheckIntro + "\t: Parts of the string were missing\n",
+				errorCheckIntro + "\t: actual error: \"unexpected\"\n" +
+				errorCheckIntro +
+				"\t: should contain, but doesn't, the following parts:\n" +
+				errorCheckIntro + "\t\t\"error expected\"\n" +
+				errorCheckIntro + "\t: error is incorrect\n",
 			expFailed: true,
 		},
 		{

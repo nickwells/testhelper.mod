@@ -91,8 +91,7 @@ type TestCaseWithSlogMsgList interface {
 //
 // It will return false if the slog messages do not pass the checks, true
 // otherwise.
-func CheckExpSlogMessages(
-	t TI, messages string, tcsml TestCaseWithSlogMsgList,
+func CheckExpSlogMessages(t TI, messages string, tcsml TestCaseWithSlogMsgList,
 ) bool {
 	t.Helper()
 
@@ -104,20 +103,17 @@ func CheckExpSlogMessages(
 
 // CheckExpSlogMessagesWithID calls CheckSlogMessages using the details from
 // the TestSlogMsgList to supply the parameters (the list of expected slog
-// messages). The testID is passed as a parameter.
+// messages). The test ID is passed as a parameter.
 //
 // It will return false if the slog messages do not pass the checks, true
 // otherwise.
 func CheckExpSlogMessagesWithID(
-	t TI, testID string,
+	t TI, id string,
 	messages string, tsml TestSlogMsgList,
 ) bool {
 	t.Helper()
 
-	return CheckSlogMessages(t,
-		testID,
-		messages,
-		tsml.ExpSlogMessages()...)
+	return CheckSlogMessages(t, id, messages, tsml.ExpSlogMessages()...)
 }
 
 // CheckSlogMessages first splits the messages into separate lines. Then for
@@ -127,7 +123,7 @@ func CheckExpSlogMessagesWithID(
 // otherwise.
 func CheckSlogMessages(
 	t TI,
-	testID string,
+	id string,
 	messages string,
 	expSMsgs ...ExpSlogMsg,
 ) bool {
@@ -137,7 +133,7 @@ func CheckSlogMessages(
 
 	if len(msgList) > 0 {
 		if msgList[len(msgList)-1] != "" {
-			t.Log(testID)
+			t.Log(id)
 			t.Log("\t: the last log message did not end in a newline")
 			t.Log("\t: messages:\n", messages)
 			t.Errorf("\t: bad slog messages")
@@ -149,9 +145,9 @@ func CheckSlogMessages(
 		msgList = msgList[:len(msgList)-1]
 	}
 
-	if DiffInt(t, testID, "number of slog messages",
+	if DiffInt(t, id, "number of slog messages",
 		len(msgList), len(expSMsgs)) {
-		t.Log(testID)
+		t.Log(id)
 		t.Log("\t: messages:\n", messages)
 		t.Errorf("\t: bad slog messages")
 
@@ -163,9 +159,9 @@ func CheckSlogMessages(
 	for i, msg := range msgList {
 		esm := expSMsgs[i]
 
-		_, afterLevel, ok := strings.Cut(msg, esm.splitKey())
+		_, rem, ok := strings.Cut(msg, esm.splitKey())
 		if !ok {
-			t.Log(testID)
+			t.Log(id)
 			t.Logf("\t: unexpected slog Level at message %d", i)
 			t.Logf("\t: the expected slog Level was %s",
 				esm.Level().String())
@@ -177,15 +173,13 @@ func CheckSlogMessages(
 			continue
 		}
 
-		if ShouldContain(t,
-			testID, "slog message",
-			afterLevel, esm.expContent) {
+		if DiffStringContains(t, id, "slog message", rem, esm.expContent) {
 			errorCount++
 		}
 	}
 
 	if errorCount > 0 {
-		t.Errorf("%s: errors found: %d", testID, errorCount)
+		t.Errorf("%s: errors found: %d", id, errorCount)
 	}
 
 	return errorCount == 0
