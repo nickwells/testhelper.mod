@@ -177,7 +177,7 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 // error if they differ. It reports errors giving the character number of the
 // first difference. The first parameter should be a testing.T pointer.
 //
-// See also [DiffMultiLineString]
+// See also [DiffStringMultiLine] and [DiffStringContains]
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
@@ -186,15 +186,15 @@ func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
 	return diffAny(t, id, name, act, exp, stdEquals, reportStringDiff)
 }
 
-// DiffMultiLineString compares the actual against the expected value and
+// DiffStringMultiLine compares the actual against the expected value and
 // reports an error if they differ. It reports errors giving the line number
 // of the first difference. Differences within the line are reported as for
 // DiffString. The first parameter should be a testing.T pointer.
 //
-// See also [DiffString]
+// See also [DiffString] and [DiffStringContains]
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func DiffMultiLineString[S ~string](
+func DiffStringMultiLine[S ~string](
 	t TI, id, name string, act, exp S,
 ) bool {
 	t.Helper()

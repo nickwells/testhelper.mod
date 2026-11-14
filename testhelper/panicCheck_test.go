@@ -264,7 +264,7 @@ func TestReportUnexpectedPanic(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -358,7 +358,7 @@ func TestCheckExpPanic(t *testing.T) {
 			if chkResult {
 				testLog, testFailed, testFatal := mt.GetMockAll()
 
-				DiffMultiLineString(t, tc.IDStr(), "test log",
+				DiffStringMultiLine(t, tc.IDStr(), "test log",
 					testLog, tc.expTestLog)
 				DiffBool(t, tc.IDStr(), "test failed",
 					testFailed, tc.expFailed)
@@ -454,7 +454,7 @@ func TestCheckExpPanicError(t *testing.T) {
 			if chkResult {
 				testLog, testFailed, testFatal := mt.GetMockAll()
 
-				DiffMultiLineString(t, tc.IDStr(), "test log",
+				DiffStringMultiLine(t, tc.IDStr(), "test log",
 					testLog, tc.expTestLog)
 				DiffBool(t, tc.IDStr(), "test failed",
 					testFailed, tc.expFailed)

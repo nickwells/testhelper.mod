@@ -304,7 +304,7 @@ func TestCheckExpLogMessages(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -317,7 +317,7 @@ func TestCheckExpLogMessages(t *testing.T) {
 
 			testLog, testFailed, testFatal = mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -331,7 +331,7 @@ func TestCheckExpLogMessages(t *testing.T) {
 
 			testLog, testFailed, testFatal = mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)

@@ -382,7 +382,7 @@ func TestWriteFile(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -493,7 +493,7 @@ func TestKeepBadResults(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -670,7 +670,7 @@ func TestGfContentsMatch(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -802,7 +802,7 @@ func TestGetExpVal(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -888,7 +888,7 @@ func TestMakeGoldenFileDir(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -993,7 +993,7 @@ func TestCheckFile(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			DiffMultiLineString(t, tc.IDStr(), "test log",
+			DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)

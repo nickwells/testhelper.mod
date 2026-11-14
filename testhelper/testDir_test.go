@@ -162,7 +162,7 @@ func TestMakeTestDataDir(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffMultiLineString(t, tc.IDStr(), "test log",
+			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)

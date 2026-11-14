@@ -257,7 +257,7 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, val []byte) bool {
 		return false
 	}
 
-	if !DiffMultiLineString(t, id, "value", string(val), string(expVal)) {
+	if !DiffStringMultiLine(t, id, "value", string(val), string(expVal)) {
 		return true
 	}
 
