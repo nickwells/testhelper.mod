@@ -23,10 +23,26 @@ func (esm ExpSlogMsg) splitKey() string {
 	return " " + slog.LevelKey + "=" + esm.Level().String() + " "
 }
 
-// MsgShldContain returns the list of strings that the mesage should contain
-// for the checker
+// MsgShldContain returns the list of strings that the remainder of the log
+// line, after the Level attr, should contain for the checker
 func (esm ExpSlogMsg) MsgShldContain() []string {
 	return esm.expContent
+}
+
+// AddAttr adds the key/val attr to the expected content
+func (esm *ExpSlogMsg) AddAttr(key, val string) {
+	esm.expContent = append(esm.expContent, key+"="+val)
+}
+
+// AddSlogAttr adds the string form of the slog.Attr to the expected content
+func (esm *ExpSlogMsg) AddSlogAttr(a slog.Attr) {
+	esm.expContent = append(esm.expContent, a.String())
+}
+
+// AddMsgAttr adds the slog.Message Attr string to the expected content
+func (esm *ExpSlogMsg) AddMsgAttr(val string) {
+	esm.expContent = append(esm.expContent,
+		slog.MessageKey+`="`+val+`"`)
 }
 
 // MkExpSlogMsg creates a single expected slog message.
@@ -43,6 +59,11 @@ type ExpSlogMsgList []ExpSlogMsg
 // ExpSlogMessages returns the list of expected slog message checkers.
 func (esml ExpSlogMsgList) ExpSlogMessages() []ExpSlogMsg {
 	return []ExpSlogMsg(esml)
+}
+
+// Add appends the ExpLogMsg to the list
+func (esml *ExpSlogMsgList) Add(esm ExpSlogMsg) {
+	*esml = append(*esml, esm)
 }
 
 // MkExpSlogMsgList constructs an ordered list of expected slog message
@@ -118,7 +139,7 @@ func CheckSlogMessages(
 		if msgList[len(msgList)-1] != "" {
 			t.Log(testID)
 			t.Log("\t: the last log message did not end in a newline")
-			t.Log("\t: ", messages)
+			t.Log("\t: messages:\n", messages)
 			t.Errorf("\t: bad slog messages")
 
 			return false
@@ -130,6 +151,10 @@ func CheckSlogMessages(
 
 	if DiffInt(t, testID, "number of slog messages",
 		len(msgList), len(expSMsgs)) {
+		t.Log(testID)
+		t.Log("\t: messages:\n", messages)
+		t.Errorf("\t: bad slog messages")
+
 		return false
 	}
 
@@ -144,10 +169,12 @@ func CheckSlogMessages(
 			t.Logf("\t: unexpected slog Level at message %d", i)
 			t.Logf("\t: the expected slog Level was %s",
 				esm.Level().String())
-			t.Log("\t: message:", msg)
+			t.Log("\t: message: ", msg)
 			t.Errorf("\t: bad slog message")
 
 			errorCount++
+
+			continue
 		}
 
 		if ShouldContain(t,
