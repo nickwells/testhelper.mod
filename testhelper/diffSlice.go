@@ -6,12 +6,12 @@ import (
 	"golang.org/x/exp/constraints"
 )
 
-// MaxReportedDiffs is the maximum number of differences that will be shown
+// maxReportedDiffs is the maximum number of differences that will be shown
 // when comparing slices using [DiffSlice], [DiffSliceFloat] or
 // [DiffSliceString]. If there are more differences then a message is printed
 // indicating that further differences will not be shown and any remaining
 // differences are suppressed.
-const MaxReportedDiffs = 5
+const maxReportedDiffs = 5
 
 // reportDiffCount reports the number of differences found
 func reportDiffCount(t TI, name string, diffCount int) {
@@ -51,7 +51,7 @@ func diffCountIncr(t TI, id string, diffCount int) int {
 		t.Log(id)
 	}
 
-	if diffCount == (MaxReportedDiffs + 1) {
+	if diffCount == (maxReportedDiffs + 1) {
 		t.Log("\t: further differences will not be shown ...")
 	}
 
@@ -96,7 +96,7 @@ func reportMissingOrExtraVals[T any](
 	for i := range rangeCount {
 		diffCount = diffCountIncr(t, id, diffCount)
 
-		if diffCount > MaxReportedDiffs {
+		if diffCount > maxReportedDiffs {
 			diffCount += rangeCount - i - 1
 			break
 		}
@@ -155,7 +155,7 @@ func diffAnySlice[C comparable](
 		if !equals(actV, expV) {
 			diffCount = diffCountIncr(t, id, diffCount)
 
-			if diffCount > MaxReportedDiffs {
+			if diffCount > maxReportedDiffs {
 				continue
 			}
 
@@ -172,8 +172,7 @@ func diffAnySlice[C comparable](
 }
 
 // DiffSlice compares the actual against the expected value and reports an
-// error if they differ. At most [MaxReportedDiffs] are reported. The first
-// parameter should be a testing.T pointer.
+// error if they differ. The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 //
@@ -185,10 +184,10 @@ func DiffSlice[C comparable](t TI, id, name string, act, exp []C) bool {
 }
 
 // DiffSliceFloat compares the actual against the expected value and reports
-// an error if they differ. At most [MaxReportedDiffs] are reported. Note
-// that each float value is compared to an accuracy of epsilon (if the
-// difference between two values is less than epsilon they are taken to be
-// the same). The first parameter should be a testing.T pointer.
+// an error if they differ. Note that each float value is compared to an
+// accuracy of epsilon (if the difference between two values is less than
+// epsilon they are taken to be the same). The first parameter should be a
+// testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffSliceFloat[F constraints.Float](t TI, id, name string,
@@ -203,8 +202,7 @@ func DiffSliceFloat[F constraints.Float](t TI, id, name string,
 }
 
 // DiffSliceInt compares the actual against the expected value and reports an
-// error if they differ. At most [MaxReportedDiffs] are reported. The first
-// parameter should be a testing.T pointer.
+// error if they differ. The first parameter should be a testing.T pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffSliceInt[I constraints.Integer](t TI, id, name string, act, exp []I,
@@ -215,8 +213,8 @@ func DiffSliceInt[I constraints.Integer](t TI, id, name string, act, exp []I,
 }
 
 // DiffSliceString compares the actual against the expected value and reports
-// an error if they differ. At most [MaxReportedDiffs] are reported. The
-// first parameter should be a testing.T pointer.
+// an error if they differ. The first parameter should be a testing.T
+// pointer.
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffSliceString[S ~string](t TI, id, name string, act, exp []S) bool {
