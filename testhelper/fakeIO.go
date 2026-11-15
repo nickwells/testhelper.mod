@@ -9,10 +9,6 @@ import (
 	"sync"
 )
 
-// OrigStdout holds the original value of the stdout before it is replaced
-// with the fakeIO file.
-var OrigStdout = os.Stdout
-
 // FakeIO holds the details needed to redirect and restore Stdin, Stdout and
 // Stderr for the duration of a test. Create this just before the test with a
 // NewStdio... func and after the test is complete restore the original
