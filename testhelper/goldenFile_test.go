@@ -213,7 +213,8 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 		{
 			ID: MkID("good GFC - has update flag"),
 			gfc: &GoldenFileCfg{
-				DirNames:     []string{"feature", "GoldenFiles"},
+				DirNames: []string{"feature", "GoldenFiles"},
+
 				UpdFlagName:  "upd-files-feature",
 				updFlagAdded: true,
 			},

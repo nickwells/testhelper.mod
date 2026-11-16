@@ -43,33 +43,46 @@ const (
 // that can be compared as part of a test. It avoids the need to have a long
 // string in the body of a test.
 //
-//	DirNames is a slice of strings holding the parts of the directory path to
-//	the file. These are joined with the filename to make a pathname. The
-//	pathname is relative to the "testdata" subdirectory of the directory
-//	whose files are being tested. Note that "testdata" is the special
-//	directory, ignored by the go tool, intended for storing test data. If you
-//	are testing a package in a directory called "/abc/mypackage" and you have
-//	a DirNames containing just one entry: "featureX" then a test with gfName:
-//	"test1" will have its golden file contents stored in
-//	"abc/mypackage/testdata/featureX/test1".
+// DirNames is a slice of strings holding the parts of the directory path to
+// the file. These are joined with the filename to make a pathname. The
+// pathname is relative to the "testdata" subdirectory of the directory
+// whose files are being tested and to a subdirectory of that called
+// "GoldenFiles". Note that "testdata" is the special directory, ignored by
+// the go tool, intended for storing test data.
 //
-//	Pfx is an optional prefix - leave it as an empty string to exclude it. If
-//	it is non-empty it will be prefixed to the filename separated by a
-//	period.
+// If you are testing a package in a directory called:
 //
-//	Sfx is an optional suffix - leave it as an empty string to exclude it. If
-//	it is non-empty it will be suffixed to the filename separated by a
-//	period.
+//	"/abc/mypackage"
 //
-//	UpdFlagName is the name of a flag that will set a bool used to decide
-//	whether or not to update the golden file. This must be set and the
-//	AddUpdateFlag method called (typically in an init() function).
+// and you have a DirNames containing just one entry:
 //
-//	KeepBadResultsFlagName is the name of an optional flag that will set a
-//	bool used to decide whether or not to keep bad results. If it is not set
-//	then it is ignored. If you have set this then you should also call the
-//	AddKeepBadResultsFlag method (typically in an init() function) and then
-//	use the Check method to compare with the file
+//	"featureX"
+//
+// then a test with gfName:
+//
+//	"test1"
+//
+// will have its golden file contents stored in:
+//
+//	"abc/mypackage/testdata/GoldenFiles/featureX/test1"
+//
+// Pfx is an optional prefix - leave it as an empty string to exclude it. If
+// it is non-empty it will be prefixed to the filename separated by a
+// period.
+//
+// Sfx is an optional suffix - leave it as an empty string to exclude it. If
+// it is non-empty it will be suffixed to the filename separated by a
+// period.
+//
+// UpdFlagName is the name of a flag that will set a bool used to decide
+// whether or not to update the golden file. This must be set and the
+// AddUpdateFlag method called (typically in an init() function).
+//
+// KeepBadResultsFlagName is the name of an optional flag that will set a
+// bool used to control whether or not to keep bad results in a separate
+// file. If it is not set then it is ignored. If you have set this then you
+// must also call the AddKeepBadResultsFlag method (typically in an init()
+// function).
 type GoldenFileCfg struct {
 	DirNames []string
 	Pfx      string
@@ -161,12 +174,14 @@ func (gfc *GoldenFileCfg) validateFlags() {
 // Check confirms that the value given matches the contents of the golden
 // file and returns true if it does, false otherwise. It will report any
 // errors it finds including any problems reading from or writing to the
-// golden file itself. The golden file name (less any prefixes or suffixes)
-// is passed as the gfName parameter, before the value to be checked. This is
-// just the last component of the pathname and will be assembled into the
-// final pathname as described by [GoldenFileCfg.PathName]. A suggested value
-// for the golden-file name is the name of the test as given by the t.Name()
-// function or, for table-driven tests, a name from the individual test.
+// golden file itself.
+//
+// The golden file name (less any prefixes or suffixes) is passed as the
+// gfName parameter, before the value to be checked. This is just the last
+// component of the pathname and will be assembled into the final pathname as
+// described by [GoldenFileCfg.PathName]. A suggested value for the
+// golden-file name is the name of the test as given by the t.Name() function
+// or, for table-driven tests, a name from the individual test.
 //
 // If UpdFlagName is not empty and the AddUpdateFlag method has been called
 // (typically in an init() function) then the corresponding flag value will
