@@ -16,7 +16,8 @@ const (
 )
 
 // DirMapEntry records the actual filename and expected content of a
-// generated file
+// generated file. It is also used as the template value when making the test
+// data directory.
 type DirMapEntry struct {
 	Filename   string
 	Exists     bool
