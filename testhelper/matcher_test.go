@@ -149,3 +149,140 @@ func TestCmpOtherMode(t *testing.T) {
 		})
 	}
 }
+
+func TestCmpFileContent(t *testing.T) {
+	const (
+		f1          = "file1"
+		f1dup       = "file1dup"
+		f2          = "file2"
+		f3          = "file3"
+		missingFile = "missing"
+	)
+
+	tmplDM := DirMap{
+		f1: {
+			Filename:   "file1",
+			Exists:     true,
+			HasContent: true,
+			Content:    "the contents of file1",
+			Perms:      0o600,
+		},
+		f1dup: {
+			Filename:   "file1dup",
+			Exists:     true,
+			HasContent: true,
+			Content:    "the contents of file1",
+			Perms:      0o600,
+		},
+		f2: {
+			Filename:   "file2",
+			Exists:     true,
+			HasContent: true,
+			Content:    "the contents of file2",
+			Perms:      0o400,
+		},
+		f3: {
+			Filename:   "file3",
+			Exists:     true,
+			HasContent: true,
+			Content:    "file3 has more content than file1 or file2",
+			Perms:      0o600,
+		},
+		missingFile: {
+			Filename: "missing",
+			Exists:   false,
+			Perms:    0o400,
+		},
+	}
+
+	dm, cleanup := tmplDM.MakeTestDataDir(t)
+
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	if dm == nil {
+		t.Fatal(t.Name(), ": couldn't create the test data directory")
+		return
+	}
+
+	testCases := []struct {
+		ID
+		file1    string
+		file2    string
+		expDiffs []fileDiff
+	}{
+		{
+			ID:    MkID("duplicate"),
+			file1: dm[f1].Filename,
+			file2: dm[f1dup].Filename,
+		},
+		{
+			ID:    MkID("missing f1"),
+			file1: dm[missingFile].Filename,
+			file2: dm[f1].Filename,
+			expDiffs: []fileDiff{
+				{
+					act: dm[missingFile].Filename,
+					// we ignore the err
+					kind: openErr,
+				},
+			},
+		},
+		{
+			ID:    MkID("missing f2"),
+			file1: dm[f1].Filename,
+			file2: dm[missingFile].Filename,
+			expDiffs: []fileDiff{
+				{
+					exp: dm[missingFile].Filename,
+					// we ignore the err
+					kind: openErr,
+				},
+			},
+		},
+		{
+			ID:    MkID("content differs"),
+			file1: dm[f1].Filename,
+			file2: dm[f2].Filename,
+			expDiffs: []fileDiff{
+				{
+					act: dm[f1].Filename,
+					exp: dm[f2].Filename,
+					// we ignore the err
+					kind:      contentsDiff,
+					extraInfo: "diff at byte: 20",
+				},
+			},
+		},
+		{
+			ID:    MkID("content size differs"),
+			file1: dm[f1].Filename,
+			file2: dm[f3].Filename,
+			expDiffs: []fileDiff{
+				{
+					act: dm[f1].Filename,
+					exp: dm[f3].Filename,
+					// we ignore the err
+					kind:      contentsDiff,
+					extraInfo: "read 21 from actual, 42 from expected; after 0",
+				},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			m := &matcher{}
+			m.cmpFileContents(tc.file1, tc.file2)
+
+			if DiffAnyVal(t,
+				tc.IDStr(), "matcher diffs",
+				m.differences, tc.expDiffs,
+				[]string{"err"}) {
+				reportDirEntryDiffs(t, m.differences)
+				t.Error("\t: differences show above")
+			}
+		})
+	}
+}
