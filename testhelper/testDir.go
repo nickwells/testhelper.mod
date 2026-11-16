@@ -136,30 +136,9 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 			return nil
 		}
 
-		if dme.HasContent && !dme.Exists {
+		if problem := dme.contentProblems(); problem != "" {
 			t.Log(k)
-			t.Fatal("\t: content has been given for a non-existent file")
-
-			return nil
-		}
-
-		if dme.HasContent && dme.IsDir {
-			t.Log(k)
-			t.Fatal("\t: content has been given for a directory")
-
-			return nil
-		}
-
-		if dme.HasContent && dme.Content == "" {
-			t.Log(k)
-			t.Fatal("\t: no content provided")
-
-			return nil
-		}
-
-		if !dme.HasContent && dme.Content != "" {
-			t.Log(k)
-			t.Fatal("\t: content provided but HasContent is not set")
+			t.Fatal("\t: ", problem)
 
 			return nil
 		}
@@ -170,6 +149,32 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 	}
 
 	return cleanMap
+}
+
+// contentProblems returns a non-empty problem string if the entry has an
+// invalid content.
+func (dme DirMapEntry) contentProblems() string {
+	if dme.HasContent {
+		if !dme.Exists {
+			return "content has been given for a non-existent file"
+		}
+
+		if dme.IsDir {
+			return "content has been given for a directory"
+		}
+
+		if dme.Content == "" {
+			return "no content provided"
+		}
+
+		return ""
+	}
+
+	if dme.Content != "" {
+		return "content provided but HasContent is not set"
+	}
+
+	return ""
 }
 
 // makeDirs creates the directories in the DirMap. It will log any problems

@@ -265,9 +265,9 @@ func DiffStringContains[S ~string](t TI, id, name string, act S, exp []S) bool {
 
 	missing := missingParts(act, exp)
 
-	eqFunc := func(v1, v2 S) bool { return len(missing) == 0 }
+	eqFunc := func(_, _ S) bool { return len(missing) == 0 }
 
-	reportFunc := func(t TI, name string, act, exp S) {
+	reportFunc := func(t TI, name string, act, _ S) {
 		t.Helper()
 
 		t.Logf("\t: actual %s: %q\n", name, act)
