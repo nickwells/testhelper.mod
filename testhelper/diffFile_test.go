@@ -7,9 +7,9 @@ import (
 )
 
 const (
-	diffDirSubDir        = "diffDir-GoldenFiles"
-	diffFileSubDir       = "diffFile-GoldenFiles"
-	reportDirDiffsSubDir = "reportDirDiffs-GoldenFiles"
+	diffDirSubDir        = "diffDir"
+	diffFileSubDir       = "diffFile"
+	reportDirDiffsSubDir = "reportDirDiffs"
 )
 
 var gfcDiffDir = GoldenFileCfg{

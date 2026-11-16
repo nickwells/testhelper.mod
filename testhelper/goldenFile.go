@@ -193,10 +193,10 @@ func (gfc *GoldenFileCfg) validateFlags() {
 // then pass that to this function as follows:
 //
 //	gfc := testhelper.GoldenFileCfg{
-//	    DirNames:    []string{"testdata"},
+//	    DirNames:    []string{"feature"},
 //	    Pfx:         "values",
 //	    Sfx:         "txt",
-//	    UpdFlagName: "upd-gf",
+//	    UpdFlagName: "upd-files-feature",
 //	}
 //
 //	func init() {
@@ -207,7 +207,7 @@ func (gfc *GoldenFileCfg) validateFlags() {
 //
 // Then to update the golden files you would invoke the test command as follows:
 //
-//	go test -upd-gf
+//	go test -upd-files-feature
 //
 // Similarly with the KeepBadResultsFlag.
 //
@@ -243,15 +243,31 @@ func (gfc GoldenFileCfg) PathName(name string) string {
 
 	fName := strings.Join(fNameParts, ".")
 
+	const (
+		testdata = "testdata"
+		gf       = "GoldenFiles"
+	)
+
 	pathParts := make([]string, 0,
 		len(gfc.DirNames)+
 			1+ // for testdata at the start
+			1+ // for the GoldenFiles subdirectory
 			1) // for the filename at the end
-	pathParts = append(pathParts, "testdata")
+	pathParts = append(pathParts, testdata)
+	pathParts = append(pathParts, gf)
 	pathParts = append(pathParts, gfc.DirNames...)
 	pathParts = append(pathParts, fName)
 
-	return filepath.Join(pathParts...)
+	mustStart := filepath.Join(testdata, gf)
+
+	gfPath := filepath.Join(pathParts...)
+
+	if !strings.HasPrefix(gfPath, mustStart) {
+		panic(fmt.Errorf("bad DirNames: %q must start with %q",
+			gfPath, mustStart))
+	}
+
+	return gfPath
 }
 
 // checkFile confirms that the value given matches the contents of the golden

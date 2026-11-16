@@ -2,7 +2,6 @@ package testhelper
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -130,77 +129,88 @@ func makeGfDirMap() DirMap {
 
 func TestGoldenFilePathName(t *testing.T) {
 	testCases := []struct {
-		name         string
+		ID
+		ExpPanic
 		gfc          GoldenFileCfg
 		fname        string
 		expectedPath string
 	}{
 		{
-			name: "has all parts",
+			ID: MkID("has all parts"),
 			gfc: GoldenFileCfg{
 				DirNames: []string{"subdir"},
 				Pfx:      "PFX",
 				Sfx:      "SFX",
 			},
 			fname: "file",
-			expectedPath: "testdata" + string(filepath.Separator) +
-				"subdir" + string(filepath.Separator) +
-				"PFX.file.SFX",
+			expectedPath: filepath.Join("testdata", "GoldenFiles",
+				"subdir",
+				"PFX.file.SFX"),
 		},
 		{
-			name: "no prefix",
+			ID: MkID("no prefix"),
 			gfc: GoldenFileCfg{
 				DirNames: []string{"subdir"},
 				Sfx:      "SFX",
 			},
 			fname: "file",
-			expectedPath: "testdata" + string(filepath.Separator) +
-				"subdir" + string(filepath.Separator) +
-				"file.SFX",
+			expectedPath: filepath.Join("testdata", "GoldenFiles",
+				"subdir",
+				"file.SFX"),
 		},
 		{
-			name: "no suffix",
+			ID: MkID("no suffix"),
 			gfc: GoldenFileCfg{
 				DirNames: []string{"subdir"},
 				Pfx:      "PFX",
 			},
 			fname: "file",
-			expectedPath: "testdata" + string(filepath.Separator) +
-				"subdir" + string(filepath.Separator) +
-				"PFX.file",
+			expectedPath: filepath.Join("testdata", "GoldenFiles",
+				"subdir",
+				"PFX.file"),
 		},
 		{
-			name: "no prefix or suffix",
+			ID: MkID("no prefix or suffix"),
 			gfc: GoldenFileCfg{
 				DirNames: []string{"subdir"},
 			},
 			fname: "file",
-			expectedPath: "testdata" + string(filepath.Separator) +
-				"subdir" + string(filepath.Separator) +
-				"file",
+			expectedPath: filepath.Join("testdata", "GoldenFiles",
+				"subdir",
+				"file"),
 		},
 		{
-			name: "bad filename (has embedded /)",
+			ID: MkID("bad filename (has embedded ..)"),
+			ExpPanic: MkExpPanic("bad DirNames: " +
+				`"testdata/subdir/f" must start with "testdata/GoldenFiles"`),
 			gfc: GoldenFileCfg{
-				DirNames: []string{"subdir"},
+				DirNames: []string{"..", "subdir"},
 			},
-			fname: ".." + string(filepath.Separator) + "file",
-			expectedPath: "testdata" + string(filepath.Separator) +
-				"subdir" + string(filepath.Separator) +
-				"file",
+			fname: "f",
 		},
 	}
 
-	for i, tc := range testCases {
-		tcID := fmt.Sprintf("test %d: %s", i, tc.name)
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			var path string
 
-		path := tc.gfc.PathName(tc.fname)
-		if path != tc.expectedPath {
-			t.Log(tcID)
-			t.Logf("\t: expected path: %s\n", tc.expectedPath)
-			t.Logf("\t:           got: %s\n", path)
-			t.Errorf("\t: Unexpected pathname\n")
-		}
+			panicked, panicVal, stack := PanicSafe(func() {
+				path = tc.gfc.PathName(tc.fname)
+			})
+
+			CheckExpPanicError(t, panicked, panicVal, tc, stack)
+
+			if panicked {
+				return
+			}
+
+			if path != tc.expectedPath {
+				t.Log(tc.IDStr())
+				t.Logf("\t: expected path: %s\n", tc.expectedPath)
+				t.Logf("\t:           got: %s\n", path)
+				t.Errorf("\t: Unexpected pathname\n")
+			}
+		})
 	}
 }
 
@@ -507,7 +517,7 @@ func TestKeepBadResults(t *testing.T) {
 }
 
 func TestAddUpdateFlag(t *testing.T) {
-	expGfGlob := filepath.Join("testdata", "any", "*")
+	expGfGlob := filepath.Join("testdata", "GoldenFiles", "any", "*")
 
 	testCases := []struct {
 		ID
@@ -544,7 +554,7 @@ func TestAddUpdateFlag(t *testing.T) {
 }
 
 func TestAddKeepBadResultsFlag(t *testing.T) {
-	expGfGlob := filepath.Join("testdata", "any", "*")
+	expGfGlob := filepath.Join("testdata", "GoldenFiles", "any", "*")
 
 	testCases := []struct {
 		ID
