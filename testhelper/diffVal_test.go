@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 // HasStringer is a type having a String method (for testing DiffStringer)

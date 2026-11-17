@@ -3,7 +3,7 @@ package testhelper_test
 import (
 	"testing"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 const diffSliceIntro = "    diffSlice_test.go:99: "

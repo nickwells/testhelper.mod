@@ -1,4 +1,4 @@
-module github.com/nickwells/testhelper.mod/v2
+module github.com/nickwells/testhelper.mod/v3
 
 go 1.27.0
 

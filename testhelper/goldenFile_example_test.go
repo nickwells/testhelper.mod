@@ -3,7 +3,7 @@ package testhelper_test
 import (
 	"fmt"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 // This is the golden-file configuration to be used in the example below.
