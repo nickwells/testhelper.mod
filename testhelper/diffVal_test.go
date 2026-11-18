@@ -284,13 +284,12 @@ func TestDiffString(t *testing.T) {
 			expDiff: true,
 			expTestLog: diffValIntro + "id\n" +
 				diffValIntro +
-				"\t: expected val: diff @ 27, length: 54      : \"" +
-				"..." + fill[2:] + fill +
-				"\"\n" +
+				"\t: expected val: diff @ 27: \"" +
+				"..." + fill[2:] + fill + "\"\n" +
 				diffValIntro +
-				"\t:   actual val:            length: 27 [-27]: \"" +
-				"..." + fill[2:] +
-				"\"\n" +
+				"\t:   actual val:          : \"" + "..." + fill[2:] + "\"\n" +
+				diffValIntro +
+				"\t: lengths differ: expected: 54, actual: 27 [-27]\n" +
 				diffValIntro + "\t: val is incorrect\n",
 			expFailed: true,
 		},

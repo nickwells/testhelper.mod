@@ -975,11 +975,12 @@ func TestCheckFile(t *testing.T) {
 			expOK: false,
 			expTestLog: gfIntro + "test ID\n" +
 				gfIntro +
-				"\t: expected value [0]:" +
-				" diff @ 0, length: 21     : \"GoldenFile: existing1\"\n" +
+				"\t: expected value [0]: diff @ 0:" +
+				" \"GoldenFile: existing1\"\n" +
 				gfIntro +
-				"\t:   actual value [0]:" +
-				"           length: 15 [-6]: \"Differing value\"\n" +
+				"\t:   actual value [0]:         :" +
+				" \"Differing value\"\n" +
+				gfIntro + "\t: lengths differ: expected: 21, actual: 15 [-6]\n" +
 				gfIntro + "\t: 1 difference found\n" +
 				gfIntro + "\t: value is incorrect\n" +
 				gfIntro + "\t: ---\n" +

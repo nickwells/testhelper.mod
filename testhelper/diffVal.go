@@ -161,16 +161,15 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 	expExtra := fmt.Sprintf("diff @ %d", firstDiff)
 	actExtra := strings.Repeat(" ", len(expExtra))
 
+	t.Logf("\t: expected %s: %s: %q\n", name, expExtra, expShowStr)
+	t.Logf("\t:   actual %s: %s: %q\n", name, actExtra, actShowStr)
+
 	if len(act) != len(exp) {
-		expExtra += fmt.Sprintf(", length: %d", len(exp))
 		diff := len(act) - len(exp)
-		actExtra += fmt.Sprintf("  length: %d [%+d]", len(act), diff)
+
+		t.Logf("\t: lengths differ: expected: %d, actual: %d [%+d]\n",
+			len(exp), len(act), diff)
 	}
-
-	exl := max(len(expExtra), len(actExtra))
-
-	t.Logf("\t: expected %s: %-*s: %q\n", name, exl, expExtra, expShowStr)
-	t.Logf("\t:   actual %s: %-*s: %q\n", name, exl, actExtra, actShowStr)
 }
 
 // DiffString compares the actual against the expected value and reports an
