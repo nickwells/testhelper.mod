@@ -43,7 +43,7 @@ func DiffFloat[F constraints.Float](t TI, id, name string,
 ) bool {
 	t.Helper()
 
-	return diffAny(t, id, name, act, exp,
+	return TemplateDiff(t, id, name, act, exp,
 		func(v1, v2 F) bool { return almostEqual(v1, v2, epsilon) },
 		reportFloatDiff)
 }
@@ -100,7 +100,7 @@ func reportIntDiff[T constraints.Integer](t TI, name string, act, exp T) {
 func DiffInt[T constraints.Integer](t TI, id, name string, act, exp T) bool {
 	t.Helper()
 
-	return diffAny(t, id, name, act, exp, stdEquals, reportIntDiff)
+	return TemplateDiff(t, id, name, act, exp, nil, reportIntDiff)
 }
 
 // runesFirstDiff returns the index of the first differing rune between actRunes
@@ -182,7 +182,7 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
 	t.Helper()
 
-	return diffAny(t, id, name, act, exp, stdEquals, reportStringDiff)
+	return TemplateDiff(t, id, name, act, exp, nil, reportStringDiff)
 }
 
 // DiffStringMultiLine compares the actual against the expected value and
@@ -277,7 +277,7 @@ func DiffStringContains[S ~string](t TI, id, name string, act S, exp []S) bool {
 		}
 	}
 
-	return diffAny(t, id, name, act, act, eqFunc, reportFunc)
+	return TemplateDiff(t, id, name, act, act, eqFunc, reportFunc)
 }
 
 // DiffStringer compares the actual against the expected value and reports an
@@ -322,7 +322,7 @@ func DiffStringer(t TI, id, name string, actS, expS fmt.Stringer) bool {
 func DiffBool(t TI, id, name string, act, exp bool) bool {
 	t.Helper()
 
-	return diffAny(t, id, name, act, exp, stdEquals, stdReportDiff)
+	return TemplateDiff(t, id, name, act, exp, nil, nil)
 }
 
 // reportTimeDiff writes a testing log entry showing the expected and actual
@@ -371,7 +371,7 @@ func reportTimeDiff(t TI, name string, act, exp time.Time) {
 func DiffTime(t TI, id, name string, act, exp time.Time) bool {
 	t.Helper()
 
-	return diffAny(t, id, name, act, exp,
+	return TemplateDiff(t, id, name, act, exp,
 		func(t1, t2 time.Time) bool { return t1.Equal(t2) },
 		reportTimeDiff)
 }
@@ -398,7 +398,7 @@ func DiffTimeApprox(t TI,
 		return d <= epsilon
 	}
 
-	return diffAny(t, id, name, act, exp, approxEqual, reportTimeDiff)
+	return TemplateDiff(t, id, name, act, exp, approxEqual, reportTimeDiff)
 }
 
 // errorEquals tests the two errors for equality and returns true if they
@@ -430,7 +430,7 @@ func errorEquals(act, exp error) bool {
 func DiffErr(t TI, id, name string, act, exp error) bool {
 	t.Helper()
 
-	return diffAny(t, id, name, act, exp, errorEquals, stdReportDiff)
+	return TemplateDiff(t, id, name, act, exp, errorEquals, nil)
 }
 
 // stdReportDiff writes the actual and expected values to the test log.
@@ -444,23 +444,34 @@ func stdReportDiff[C comparable](t TI, name string, act, exp C) {
 // stdEquals returns true if the actual and expected values are equal
 func stdEquals[C comparable](act, exp C) bool { return act == exp }
 
-// diffAny compares the values (using the supplied equals function) and logs
-// a test error (using the supplied reportDiff function) if they differ.
+// TemplateDiff is a template function for generating test logs when two
+// values differ. This is called by many of the Diff... functions which
+// supply bespoke 'equals' and 'reportDiff' functions to supply the
+// type-specific behaviour. If either the 'equals' or 'reportDiff' functions
+// are nil this will use standard default implementations.
 //
 // It returns true if the actual and expected values differ, false otherwise.
-func diffAny[C comparable](t TI, id, name string, act, exp C,
+func TemplateDiff[C comparable](t TI, id, name string, act, exp C,
 	equals func(C, C) bool,
 	reportDiff func(TI, string, C, C),
 ) bool {
 	t.Helper()
 
-	if !equals(act, exp) {
-		t.Log(id)
-		reportDiff(t, name, act, exp)
-		t.Errorf("\t: %s is incorrect\n", name)
-
-		return true
+	if equals == nil {
+		equals = stdEquals
 	}
 
-	return false
+	if reportDiff == nil {
+		reportDiff = stdReportDiff
+	}
+
+	if equals(act, exp) {
+		return false
+	}
+
+	t.Log(id)
+	reportDiff(t, name, act, exp)
+	t.Errorf("\t: %s is incorrect\n", name)
+
+	return true
 }
