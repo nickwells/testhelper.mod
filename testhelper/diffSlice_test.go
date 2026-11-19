@@ -59,7 +59,7 @@ func TestDiffSlice(t *testing.T) {
 				diffSliceIntro + "\t:   actual val length: 5\n" +
 				diffSliceIntro + "\t:                diff: 1\n" +
 				diffSliceIntro + "\t: 1 extra value\n" +
-				diffSliceIntro + "\t: val [4]: 5\n" +
+				diffSliceIntro + "\t\t5\n" +
 				diffSliceIntro + "\t: 2 differences found\n" +
 				diffSliceIntro + "\t: val is incorrect\n",
 			expFailed: true,
@@ -74,7 +74,7 @@ func TestDiffSlice(t *testing.T) {
 				diffSliceIntro + "\t:   actual val length: 4\n" +
 				diffSliceIntro + "\t:                diff: 1\n" +
 				diffSliceIntro + "\t: 1 missing value\n" +
-				diffSliceIntro + "\t: val [4]: 5\n" +
+				diffSliceIntro + "\t\t5\n" +
 				diffSliceIntro + "\t: 2 differences found\n" +
 				diffSliceIntro + "\t: val is incorrect\n",
 			expFailed: true,
@@ -89,10 +89,10 @@ func TestDiffSlice(t *testing.T) {
 				diffSliceIntro + "\t:   actual val length: 4\n" +
 				diffSliceIntro + "\t:                diff: 5\n" +
 				diffSliceIntro + "\t: 5 missing values\n" +
-				diffSliceIntro + "\t: val [4]: 5\n" +
-				diffSliceIntro + "\t: val [5]: 6\n" +
-				diffSliceIntro + "\t: val [6]: 7\n" +
-				diffSliceIntro + "\t: val [7]: 8\n" +
+				diffSliceIntro + "\t\t5\n" +
+				diffSliceIntro + "\t\t6\n" +
+				diffSliceIntro + "\t\t7\n" +
+				diffSliceIntro + "\t\t8\n" +
 				diffSliceIntro +
 				"\t: further differences will not be shown ...\n" +
 				diffSliceIntro + "\t: 6 differences found\n" +

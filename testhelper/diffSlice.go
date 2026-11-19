@@ -58,40 +58,36 @@ func diffCountIncr(t TI, id string, diffCount int) int {
 	return diffCount
 }
 
-// reportMissingOrExtraVals ranges over the vals slice and reports any
-// entries with an index greater than commonEntries. It returns the new
+// reportExtraVals ranges over the extra entries at the end of the longer of
+// the two slkices slice and reports them to the test log. It returns the new
 // diffCount.
-func reportMissingOrExtraVals[T any](
+func reportExtraVals[T any](
 	t TI,
-	id, name string,
+	id string,
 	act, exp []T,
-	diffCount, commonEntries int,
+	diffCount int,
 	valFmt string,
 ) int {
 	t.Helper()
 
+	startIdx := min(len(act), len(exp))
 	vals := act
 	missingOrExtra := "extra"
 
-	rangeCount := len(vals) - commonEntries
-	if rangeCount <= 0 {
+	if len(exp) > len(act) {
 		vals = exp
 		missingOrExtra = "missing"
 	}
 
-	rangeCount = len(vals) - commonEntries
-	if rangeCount <= 0 {
-		return diffCount
-	}
+	rangeCount := len(vals) - startIdx
 
-	logFmt := "\t: %d %s values"
 	if rangeCount == 1 {
-		logFmt = "\t: %d %s value"
+		t.Logf("\t: %d %s value", rangeCount, missingOrExtra)
+	} else {
+		t.Logf("\t: %d %s values", rangeCount, missingOrExtra)
 	}
 
-	t.Logf(logFmt, rangeCount, missingOrExtra)
-
-	logFmt = "\t: %s [%d]: " + valFmt + "\n"
+	valFmt = "\t\t" + valFmt
 
 	for i := range rangeCount {
 		diffCount = diffCountIncr(t, id, diffCount)
@@ -101,10 +97,7 @@ func reportMissingOrExtraVals[T any](
 			break
 		}
 
-		idx := commonEntries + i
-		expV := vals[idx]
-
-		t.Logf(logFmt, name, idx, expV)
+		t.Logf(valFmt, vals[startIdx+i])
 	}
 
 	return diffCount
@@ -126,7 +119,7 @@ func cmpSliceLengths(t TI, id, name string, act, exp int) int {
 	return diffCount
 }
 
-// diffAnySlice is a general slice difference reporting function. It takes
+// TemplateDiffSlice is a general slice difference reporting function. It takes
 // the same parameters as the special slice difference checking functions but
 // also takes parameters for determining equality, for reporting differences
 // and the format to use when reporting extra or missing values. This allows
@@ -134,7 +127,7 @@ func cmpSliceLengths(t TI, id, name string, act, exp int) int {
 // almostEqual(...) to detect equality rather than a generic equality
 // operator. Similarly, string differences can be reported in a different way
 // from int values.
-func diffAnySlice[C comparable](
+func TemplateDiffSlice[C comparable](
 	t TI,
 	id, name string,
 	act, exp []C,
@@ -163,8 +156,9 @@ func diffAnySlice[C comparable](
 		}
 	}
 
-	diffCount = reportMissingOrExtraVals(t, id, name,
-		act, exp, diffCount, commonEntries, valFmt)
+	if len(act) != len(exp) {
+		diffCount = reportExtraVals(t, id, act, exp, diffCount, valFmt)
+	}
 
 	reportDiffCount(t, name, diffCount)
 
@@ -180,7 +174,10 @@ func diffAnySlice[C comparable](
 func DiffSlice[C comparable](t TI, id, name string, act, exp []C) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp, stdEquals, stdReportDiff, "%v")
+	return TemplateDiffSlice(t,
+		id, name,
+		act, exp,
+		stdEquals, stdReportDiff, "%v")
 }
 
 // DiffSliceFloat compares the actual against the expected value and reports
@@ -195,7 +192,9 @@ func DiffSliceFloat[F constraints.Float](t TI, id, name string,
 ) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp,
+	return TemplateDiffSlice(t,
+		id, name,
+		act, exp,
 		func(v1, v2 F) bool { return almostEqual(v1, v2, epsilon) },
 		reportFloatDiff,
 		"%5g")
@@ -209,7 +208,10 @@ func DiffSliceInt[I constraints.Integer](t TI, id, name string, act, exp []I,
 ) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp, stdEquals, reportIntDiff, "%d")
+	return TemplateDiffSlice(t,
+		id, name,
+		act, exp,
+		stdEquals, reportIntDiff, "%d")
 }
 
 // DiffSliceString compares the actual against the expected value and reports
@@ -220,6 +222,6 @@ func DiffSliceInt[I constraints.Integer](t TI, id, name string, act, exp []I,
 func DiffSliceString[S ~string](t TI, id, name string, act, exp []S) bool {
 	t.Helper()
 
-	return diffAnySlice(t, id, name, act, exp,
+	return TemplateDiffSlice(t, id, name, act, exp,
 		stdEquals, reportStringDiff, "%s")
 }
