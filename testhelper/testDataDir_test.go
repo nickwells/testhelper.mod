@@ -10,7 +10,7 @@ import (
 	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
-const testDirIntro = "    testDir_test.go:99: "
+const testDirIntro = "    testDataDir_test.go:99: "
 
 func TestMakeTestDataDir(t *testing.T) {
 	const tdName = "testdata/tmpDir.TestName"
