@@ -56,6 +56,7 @@ func (dm DirMap) MakeTestDataDir(t TI) (DirMap, func()) {
 	}
 
 	if err := dm.makeBaseDirForTests(baseDir); err != nil {
+		t.Log(t.Name())
 		t.Fatalf("couldn't create the test directory: %s", err)
 
 		return nil, nil
@@ -106,10 +107,20 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 
 	for _, k := range dmKeys {
 		dme := dm[k]
+
+		if dme.Filename == "" {
+			t.Log(t.Name())
+			t.Log("\t: ", k)
+			t.Fatal("\t: the Filename is empty")
+
+			return nil
+		}
+
 		newFileName := filepath.Join(baseName, dme.Filename)
 
 		if otherKey, seenBefore := dupDetector[newFileName]; seenBefore {
-			t.Logf("map entries %q and %q both have filename: %q",
+			t.Log(t.Name())
+			t.Logf("\t: map entries %q and %q both have filename: %q",
 				otherKey, k, newFileName)
 			t.Fatal("\t: duplicate filename")
 
@@ -119,7 +130,8 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 		dupDetector[newFileName] = k
 
 		if !strings.HasPrefix(newFileName, baseName) {
-			t.Log(k)
+			t.Log(t.Name())
+			t.Log("\t: ", k)
 			t.Logf("\t:      filename: %q", dme.Filename)
 			t.Logf("\t:   joined name: %q", newFileName)
 			t.Logf("\t: doesn't start: %q", baseName)
@@ -129,7 +141,8 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 		}
 
 		if perms := dme.Perms & fs.ModePerm; perms != dme.Perms {
-			t.Log(k)
+			t.Log(t.Name())
+			t.Log("\t: ", k)
 			t.Logf("\t:  perms: %11.11O != %11.11O", dme.Perms, perms)
 			t.Logf("\t: extras: %11.11O", dme.Perms&(^fs.ModePerm))
 			t.Fatal("\t: mode bits are not all permissions")
@@ -138,7 +151,8 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 		}
 
 		if problem := dme.contentProblems(); problem != "" {
-			t.Log(k)
+			t.Log(t.Name())
+			t.Log("\t: ", k)
 			t.Fatal("\t: ", problem)
 
 			return nil
@@ -194,6 +208,7 @@ func (dm DirMap) makeDirs(t TI) bool {
 		}
 
 		if err := os.Mkdir(dme.Filename, dirMapDfltDirPerms); err != nil {
+			t.Log(t.Name())
 			t.Log(k)
 			t.Fatalf("couldn't Mkdir %q: %s", dme.Filename, err)
 
@@ -223,6 +238,7 @@ func (dm DirMap) makeFiles(t TI) bool {
 			os.O_RDWR|os.O_CREATE,
 			dirMapDfltFilePerms)
 		if err != nil {
+			t.Log(t.Name())
 			t.Log(k)
 			t.Fatalf("couldn't create %q: %s", dme.Filename, err)
 		}
@@ -231,6 +247,7 @@ func (dm DirMap) makeFiles(t TI) bool {
 			if _, err := f.WriteString(dme.Content); err != nil {
 				f.Close()
 
+				t.Log(t.Name())
 				t.Log(k)
 				t.Fatalf("couldn't populate %q: %s", dme.Filename, err)
 			}
@@ -254,6 +271,7 @@ func (dm DirMap) applyPerms(t TI) bool {
 		}
 
 		if err := os.Chmod(dme.Filename, dme.Perms); err != nil {
+			t.Log(t.Name())
 			t.Log(k)
 			t.Fatalf("couldn't Chmod %q: %s", dme.Filename, err)
 

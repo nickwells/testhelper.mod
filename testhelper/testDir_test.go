@@ -31,6 +31,29 @@ func TestMakeTestDataDir(t *testing.T) {
 			expNonNilCleanup: true,
 		},
 		{
+			ID: testhelper.MkID("all good - just one file"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename: "file1",
+				},
+			},
+			expNonNilDirMap:  true,
+			expNonNilCleanup: true,
+		},
+		{
+			ID: testhelper.MkID("bad - empty filename"),
+			dirMap: testhelper.DirMap{
+				"k1": {
+					Filename: "",
+				},
+			},
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
+				testDirIntro + "\t: the Filename is empty\n",
+			expFailed: true,
+			expFatal:  true,
+		},
+		{
 			ID: testhelper.MkID("map has dup entries"),
 			dirMap: testhelper.DirMap{
 				"k1": {
@@ -40,8 +63,9 @@ func TestMakeTestDataDir(t *testing.T) {
 					Filename: "file1",
 				},
 			},
-			expTestLog: testDirIntro +
-				"map entries \"k1\" and \"k2\" both have filename: \"" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro +
+				"\t: map entries \"k1\" and \"k2\" both have filename: \"" +
 				tdName + "/file1" + "\"\n" +
 				testDirIntro + "\t: duplicate filename\n",
 			expFailed: true,
@@ -54,7 +78,8 @@ func TestMakeTestDataDir(t *testing.T) {
 					Filename: filepath.Join("..", "..", "file1"),
 				},
 			},
-			expTestLog: testDirIntro + "k1\n" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
 				testDirIntro + "\t:      filename: \"../../file1\"\n" +
 				testDirIntro + "\t:   joined name: \"file1\"\n" +
 				testDirIntro + "\t: doesn't start: \"" + tdName + "\"\n" +
@@ -70,7 +95,8 @@ func TestMakeTestDataDir(t *testing.T) {
 					Perms:    0o7777,
 				},
 			},
-			expTestLog: testDirIntro + "k1\n" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
 				testDirIntro + "\t:  perms: 0o00000007777 != 0o00000000777\n" +
 				testDirIntro + "\t: extras: 0o00000007000\n" +
 				testDirIntro + "\t: mode bits are not all permissions\n",
@@ -86,7 +112,8 @@ func TestMakeTestDataDir(t *testing.T) {
 					HasContent: true,
 				},
 			},
-			expTestLog: testDirIntro + "k1\n" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
 				testDirIntro + "\t: no content provided\n",
 			expFailed: true,
 			expFatal:  true,
@@ -101,7 +128,8 @@ func TestMakeTestDataDir(t *testing.T) {
 					Content:    "some content",
 				},
 			},
-			expTestLog: testDirIntro + "k1\n" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
 				testDirIntro +
 				"\t: content provided but HasContent is not set\n",
 			expFailed: true,
@@ -117,7 +145,8 @@ func TestMakeTestDataDir(t *testing.T) {
 					Content:    "some content",
 				},
 			},
-			expTestLog: testDirIntro + "k1\n" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
 				testDirIntro +
 				"\t: content has been given for a non-existent file\n",
 			expFailed: true,
@@ -134,7 +163,8 @@ func TestMakeTestDataDir(t *testing.T) {
 					Content:    "some content",
 				},
 			},
-			expTestLog: testDirIntro + "k1\n" +
+			expTestLog: testDirIntro + "TestName\n" +
+				testDirIntro + "\t: k1\n" +
 				testDirIntro +
 				"\t: content has been given for a directory\n",
 			expFailed: true,
@@ -144,6 +174,7 @@ func TestMakeTestDataDir(t *testing.T) {
 
 	for _, tc := range testCases {
 		mt := &testhelper.MockT{}
+		mt.SetName("TestName")
 
 		t.Run(tc.Name, func(t *testing.T) {
 			dm, cleanup := tc.dirMap.MakeTestDataDir(mt)
