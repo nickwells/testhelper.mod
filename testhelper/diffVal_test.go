@@ -100,6 +100,70 @@ func TestDiffInt(t *testing.T) {
 	}
 }
 
+func TestDiffDuration(t *testing.T) {
+	testCases := []struct {
+		testhelper.ID
+		actVal, expVal time.Duration
+		expDiff        bool
+		expTestLog     string
+		expFailed      bool
+		expFatal       bool
+	}{
+		{
+			ID:     testhelper.MkID("durations match"),
+			actVal: 0,
+			expVal: 0,
+		},
+		{
+			ID:      testhelper.MkID("durations differ-actLTexp"),
+			actVal:  0,
+			expVal:  1,
+			expDiff: true,
+			expTestLog: diffValIntro + "id\n" +
+				diffValIntro + "\t: expected val: 1ns\n" +
+				diffValIntro + "\t:   actual val: 0s\n" +
+				diffValIntro + "\t:         diff: 1ns\n" +
+				diffValIntro + "\t: val is incorrect\n",
+			expFailed: true,
+		},
+		{
+			ID:      testhelper.MkID("durations differ-actGTexp"),
+			actVal:  2,
+			expVal:  1,
+			expDiff: true,
+			expTestLog: diffValIntro + "id\n" +
+				diffValIntro + "\t: expected val: 1ns\n" +
+				diffValIntro + "\t:   actual val: 2ns\n" +
+				diffValIntro + "\t:         diff: 1ns\n" +
+				diffValIntro + "\t: val is incorrect\n",
+			expFailed: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		mt := &testhelper.MockT{}
+
+		t.Run(tc.Name, func(t *testing.T) {
+			diff := testhelper.DiffDuration(mt,
+				"id", "val",
+				tc.actVal, tc.expVal)
+
+			testhelper.DiffBool(t, tc.IDStr(), "diff", diff, tc.expDiff)
+
+			testLog, testFailed, testFatal := mt.GetMockAll()
+
+			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+				testLog, tc.expTestLog)
+			testhelper.DiffBool(t, tc.IDStr(), "test failed",
+				testFailed, tc.expFailed)
+			testhelper.DiffBool(t, tc.IDStr(), "test fatal",
+				testFatal, tc.expFatal)
+
+			mt.ResetMock()
+		})
+	}
+}
+
 func TestDiffIntWithStringer(t *testing.T) {
 	testCases := []struct {
 		testhelper.ID

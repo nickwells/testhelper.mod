@@ -401,6 +401,33 @@ func DiffTimeApprox(t TI,
 	return TemplateDiff(t, id, name, act, exp, approxEqual, reportTimeDiff)
 }
 
+// reportDurationDiff writes a testing log entry showing the expected and
+// actual durations and the difference between them.
+func reportDurationDiff(t TI, name string, act, exp time.Duration) {
+	t.Helper()
+
+	d := act - exp
+
+	if d < 0 {
+		d = d.Abs()
+	}
+
+	t.Logf("\t: expected %s: %s\n", name, exp)
+	t.Logf("\t:   actual %s: %s\n", name, act)
+	charCnt := len(name) + len("expected") + 1
+	t.Logf("\t: %*s: %s\n", charCnt, "diff", d)
+}
+
+// DiffDuration compares the actual against the expected value and reports an
+// error if they differ. The first parameter should be a testing.T pointer.
+//
+// It returns true if the actual and expected values differ, false otherwise.
+func DiffDuration(t TI, id, name string, act, exp time.Duration) bool {
+	t.Helper()
+
+	return TemplateDiff(t, id, name, act, exp, stdEquals, reportDurationDiff)
+}
+
 // errorEquals tests the two errors for equality and returns true if they
 // are. if they are both nil, they are considered equal. If one is nil and
 // the other isn't they are considered not equal. Finally if they are both
