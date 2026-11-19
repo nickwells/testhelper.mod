@@ -8,7 +8,7 @@ import (
 	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
-// ExampleDirMap_MakeTestDataDir demonstrates how to use the DirMap and use
+// ExampleTestDataDirMap_MakeDir demonstrates how to use the DirMap and use
 // it to construct a test data directory.
 //
 // For the exaple we use a testhelper.MockT and set the name explicitly; in
@@ -17,7 +17,7 @@ import (
 //
 // Also you might want to construct the template DirMap in a separate
 // function so that it can be used in several Test functions.
-func ExampleDirMap_MakeTestDataDir() {
+func ExampleTestDataDirMap_MakeDir() {
 	t := &testhelper.MockT{}  // just for the example.
 	t.SetName("TestSomeFunc") // just for the example
 
@@ -29,7 +29,7 @@ func ExampleDirMap_MakeTestDataDir() {
 		missingFile = "missing"
 	)
 
-	tmplDM := testhelper.DirMap{
+	tmplDM := testhelper.TestDataDirMap{
 		rwFile: {
 			Filename:   "file1",
 			Exists:     true,
@@ -62,7 +62,7 @@ func ExampleDirMap_MakeTestDataDir() {
 		},
 	}
 
-	dm, cleanup := tmplDM.MakeTestDataDir(t)
+	dm, cleanup := tmplDM.MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()

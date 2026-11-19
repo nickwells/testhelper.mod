@@ -17,7 +17,7 @@ func TestMakeTestDataDir(t *testing.T) {
 
 	testCases := []struct {
 		testhelper.ID
-		dirMap           testhelper.DirMap
+		dirMap           testhelper.TestDataDirMap
 		expNonNilDirMap  bool
 		expNonNilCleanup bool
 		expTestLog       string
@@ -26,13 +26,13 @@ func TestMakeTestDataDir(t *testing.T) {
 	}{
 		{
 			ID:               testhelper.MkID("all good - no map entries"),
-			dirMap:           testhelper.DirMap{},
+			dirMap:           testhelper.TestDataDirMap{},
 			expNonNilDirMap:  true,
 			expNonNilCleanup: true,
 		},
 		{
 			ID: testhelper.MkID("all good - just one file"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename: "file1",
 				},
@@ -42,7 +42,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("bad - empty filename"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename: "",
 				},
@@ -55,7 +55,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("map has dup entries"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename: "file1",
 				},
@@ -73,7 +73,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("map has non-local entry"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename: filepath.Join("..", "..", "file1"),
 				},
@@ -89,7 +89,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("bad perms"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename: "file1",
 					Perms:    0o7777,
@@ -105,7 +105,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("content missing"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename:   "file1",
 					Exists:     true,
@@ -120,7 +120,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("content present but HasContent == false"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename:   "file1",
 					Exists:     true,
@@ -137,7 +137,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("content given for a non-existent file"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename:   "file1",
 					Exists:     false,
@@ -154,7 +154,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		},
 		{
 			ID: testhelper.MkID("content given for a directory"),
-			dirMap: testhelper.DirMap{
+			dirMap: testhelper.TestDataDirMap{
 				"k1": {
 					Filename:   "dir",
 					IsDir:      true,
@@ -177,7 +177,7 @@ func TestMakeTestDataDir(t *testing.T) {
 		mt.SetName("TestName")
 
 		t.Run(tc.Name, func(t *testing.T) {
-			dm, cleanup := tc.dirMap.MakeTestDataDir(mt)
+			dm, cleanup := tc.dirMap.MakeDir(mt)
 
 			testhelper.DiffBool(t,
 				tc.IDStr(), "non-nil dir map",

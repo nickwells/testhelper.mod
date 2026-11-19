@@ -15,10 +15,10 @@ const (
 	dirMapDfltFilePerms = 0o600
 )
 
-// DirMapEntry records the actual filename and expected content of a
+// TestDataDirEntry records the actual filename and expected content of a
 // generated file. It is also used as the template value when making the test
 // data directory.
-type DirMapEntry struct {
+type TestDataDirEntry struct {
 	Filename   string
 	Exists     bool
 	IsDir      bool
@@ -27,25 +27,26 @@ type DirMapEntry struct {
 	Perms      os.FileMode
 }
 
-// DirMap records a mapping between token names and entries in a generated
-// test directory.
+// TestDataDirMap records a mapping between token names and entries in a
+// generated test directory.
 //
-// You should create a template map and then call [DirMap.MakeTestDataDir] to
+// You should create a template map and then call [TestDataDirMap.MakeDir] to
 // generate the data directory and return a final map which will have been
 // validated and the Filenames prefixed with the path to the containing
 // directory. The template map should only be used once and not at all after
-// [DirMap.MakeTestDataDir] has been called on it.
-type DirMap map[string]DirMapEntry
+// [TestDataDirMap.MakeDir] has been called on it.
+type TestDataDirMap map[string]TestDataDirEntry
 
-// MakeTestDataDir constructs the test directory from the supplied DirMap and
-// returns a DirMap and a cleanup function. The cleanup function must be
-// called if it is non-nil (typically in a defer statement). The returned
-// DirMap will be nil if any problems were encountered when creating the test
-// directory. The test directory will be a subdirectory of the testdata
-// directory in the directory being tested with a name derived from the test
-// name as given by the t.Name() function. The testdata directory will be
-// created if necessary. Only the returned DirMap should be used.
-func (dm DirMap) MakeTestDataDir(t TI) (DirMap, func()) {
+// MakeDir constructs the test directory from the supplied TestDataDirMap and
+// returns a TestDataDirMap and a cleanup function. The cleanup function must
+// be called if it is non-nil (typically in a defer statement). The returned
+// TestDataDirMap will be nil if any problems were encountered when creating
+// the test directory. The test directory will be a subdirectory of the
+// testdata directory in the directory being tested with a name derived from
+// the test name as given by the t.Name() function. The testdata directory
+// will be created if necessary. Only the returned TestDataDirMap should be
+// used.
+func (dm TestDataDirMap) MakeDir(t TI) (TestDataDirMap, func()) {
 	t.Helper()
 
 	baseDir := filepath.Join("testdata", "tmpDir."+t.Name())
@@ -82,7 +83,7 @@ func (dm DirMap) MakeTestDataDir(t TI) (DirMap, func()) {
 // makeBaseDirForTests creates the base directory for the tests. It will also
 // create the testdata directory if it doesn't already exist. Unexpected
 // errors are returned.
-func (dm DirMap) makeBaseDirForTests(baseDir string) error {
+func (dm TestDataDirMap) makeBaseDirForTests(baseDir string) error {
 	if err := os.Mkdir("testdata", dirMapDfltDirPerms); err != nil &&
 		!errors.Is(err, fs.ErrExist) {
 		return err
@@ -91,15 +92,15 @@ func (dm DirMap) makeBaseDirForTests(baseDir string) error {
 	return os.Mkdir(baseDir, dirMapDfltDirPerms)
 }
 
-// checkMap checks and cleans the DirMap. The new, cleaned DirMap is returned
-// if there were no problems, otherwise a nil map is returned. The new map
-// will have every filename prefixed with the base directory name. The
-// supplied map should not be used after this call and will have had all
-// entries deleted.
-func (dm DirMap) checkMap(t TI, baseName string) DirMap {
+// checkMap checks the TestDataDirMap and returns a new, updated
+// TestDataDirMap with the full pathnames filled in. If there were any
+// problems a nil map is returned. The new map will have every filename
+// prefixed with the base directory name. The supplied map should not be used
+// after this call and will have had all entries deleted.
+func (dm TestDataDirMap) checkMap(t TI, baseName string) TestDataDirMap {
 	t.Helper()
 
-	cleanMap := DirMap{}
+	cleanMap := TestDataDirMap{}
 
 	dupDetector := map[string]string{}
 
@@ -168,7 +169,7 @@ func (dm DirMap) checkMap(t TI, baseName string) DirMap {
 
 // contentProblems returns a non-empty problem string if the entry has an
 // invalid content.
-func (dme DirMapEntry) contentProblems() string {
+func (dme TestDataDirEntry) contentProblems() string {
 	if dme.HasContent {
 		if !dme.Exists {
 			return "content has been given for a non-existent file"
@@ -192,10 +193,10 @@ func (dme DirMapEntry) contentProblems() string {
 	return ""
 }
 
-// makeDirs creates the directories in the DirMap. It will log any problems
-// in the test log. If all the directories were successfully created it will
-// return true, otherwise false.
-func (dm DirMap) makeDirs(t TI) bool {
+// makeDirs creates the directories in the TestDataDirMap. It will log any
+// problems in the test log. If all the directories were successfully created
+// it will return true, otherwise false.
+func (dm TestDataDirMap) makeDirs(t TI) bool {
 	t.Helper()
 
 	for k, dme := range dm {
@@ -209,8 +210,8 @@ func (dm DirMap) makeDirs(t TI) bool {
 
 		if err := os.Mkdir(dme.Filename, dirMapDfltDirPerms); err != nil {
 			t.Log(t.Name())
-			t.Log(k)
-			t.Fatalf("couldn't Mkdir %q: %s", dme.Filename, err)
+			t.Log("\t: ", k)
+			t.Fatalf("\t: couldn't Mkdir %q: %s", dme.Filename, err)
 
 			return false
 		}
@@ -219,10 +220,10 @@ func (dm DirMap) makeDirs(t TI) bool {
 	return true
 }
 
-// makeFiles creates the files in the DirMap. It will log any problems
-// in the test log. If all the files were successfully created it will
-// return true, otherwise false.
-func (dm DirMap) makeFiles(t TI) bool {
+// makeFiles creates the files in the TestDataDirMap. It will log any
+// problems in the test log. If all the files were successfully created it
+// will return true, otherwise false.
+func (dm TestDataDirMap) makeFiles(t TI) bool {
 	t.Helper()
 
 	for k, dme := range dm {
@@ -239,8 +240,10 @@ func (dm DirMap) makeFiles(t TI) bool {
 			dirMapDfltFilePerms)
 		if err != nil {
 			t.Log(t.Name())
-			t.Log(k)
-			t.Fatalf("couldn't create %q: %s", dme.Filename, err)
+			t.Log("\t: ", k)
+			t.Fatalf("\t: couldn't create %q: %s", dme.Filename, err)
+
+			return false
 		}
 
 		if dme.HasContent {
@@ -248,8 +251,10 @@ func (dm DirMap) makeFiles(t TI) bool {
 				f.Close()
 
 				t.Log(t.Name())
-				t.Log(k)
-				t.Fatalf("couldn't populate %q: %s", dme.Filename, err)
+				t.Log("\t: ", k)
+				t.Fatalf("\t: couldn't populate %q: %s", dme.Filename, err)
+
+				return false
 			}
 		}
 
@@ -260,9 +265,10 @@ func (dm DirMap) makeFiles(t TI) bool {
 }
 
 // applyPerms applies the desired permissions to the entries in the
-// DirMap. It will log any problems in the test log. If all permissions were
-// successfully applied it will return true, otherwise false.
-func (dm DirMap) applyPerms(t TI) bool {
+// TestDataDirMap. It will log any problems in the test log. If all
+// permissions were successfully applied it will return true, otherwise
+// false.
+func (dm TestDataDirMap) applyPerms(t TI) bool {
 	t.Helper()
 
 	for k, dme := range dm {

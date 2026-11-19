@@ -31,7 +31,7 @@ const (
 
 // makeGfDirMap creates and returns the set of directories and files to be
 // used to test the Golden File functions.
-func makeGfDirMap() DirMap {
+func makeGfDirMap() TestDataDirMap {
 	const baseContent = "GoldenFile: "
 
 	const (
@@ -43,9 +43,9 @@ func makeGfDirMap() DirMap {
 		readWriteFilePerms = 0o600
 	)
 
-	canonicalMap := DirMap{}
+	canonicalMap := TestDataDirMap{}
 
-	canonicalMap[gfdmExistingFile1] = DirMapEntry{
+	canonicalMap[gfdmExistingFile1] = TestDataDirEntry{
 		Filename:   "existing1",
 		Exists:     true,
 		HasContent: true,
@@ -53,7 +53,7 @@ func makeGfDirMap() DirMap {
 		Perms:      readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmExistingFile2] = DirMapEntry{
+	canonicalMap[gfdmExistingFile2] = TestDataDirEntry{
 		Filename:   "existing2",
 		Exists:     true,
 		HasContent: true,
@@ -61,62 +61,62 @@ func makeGfDirMap() DirMap {
 		Perms:      readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmNoWriteDir] = DirMapEntry{
+	canonicalMap[gfdmNoWriteDir] = TestDataDirEntry{
 		Filename: "noWriteDir",
 		Exists:   true,
 		IsDir:    true,
 		Perms:    noWriteDirPerms,
 	}
 
-	canonicalMap[gfdmNoWriteDirFile] = DirMapEntry{
+	canonicalMap[gfdmNoWriteDirFile] = TestDataDirEntry{
 		Filename: filepath.Join("noWriteDir", "file"),
 		Perms:    readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmNoWriteDirDirFile] = DirMapEntry{
+	canonicalMap[gfdmNoWriteDirDirFile] = TestDataDirEntry{
 		Filename: filepath.Join("noWriteDir", "missing", "file"),
 		Perms:    readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmMissingDir1] = DirMapEntry{
+	canonicalMap[gfdmMissingDir1] = TestDataDirEntry{
 		Filename: "missing1",
 		IsDir:    true,
 		Perms:    readWriteDirPerms,
 	}
 
-	canonicalMap[gfdmMissingDir1File] = DirMapEntry{
+	canonicalMap[gfdmMissingDir1File] = TestDataDirEntry{
 		Filename: filepath.Join("missing1", "file"),
 		Perms:    readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmMissingDir2] = DirMapEntry{
+	canonicalMap[gfdmMissingDir2] = TestDataDirEntry{
 		Filename: "missing2",
 		IsDir:    true,
 		Perms:    readWriteDirPerms,
 	}
 
-	canonicalMap[gfdmMissingDir2File] = DirMapEntry{
+	canonicalMap[gfdmMissingDir2File] = TestDataDirEntry{
 		Filename: filepath.Join("missing2", "file"),
 		Perms:    readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmMissingFile1] = DirMapEntry{
+	canonicalMap[gfdmMissingFile1] = TestDataDirEntry{
 		Filename: "missingFile1",
 		Perms:    readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmMissingFile2] = DirMapEntry{
+	canonicalMap[gfdmMissingFile2] = TestDataDirEntry{
 		Filename: "missingFile2",
 		Perms:    readWriteFilePerms,
 	}
 
-	canonicalMap[gfdmUnreadableFile] = DirMapEntry{
+	canonicalMap[gfdmUnreadableFile] = TestDataDirEntry{
 		Filename: "unreadable",
 		Exists:   true,
 		Perms:    nilPerms,
 	}
 
-	canonicalMap[gfdmUnwriteableFile] = DirMapEntry{
+	canonicalMap[gfdmUnwriteableFile] = TestDataDirEntry{
 		Filename:   "unwriteable",
 		Exists:     true,
 		HasContent: true,
@@ -280,7 +280,7 @@ func checkFileExists(fName string) bool {
 }
 
 func TestWriteFile(t *testing.T) {
-	gfdm, cleanup := makeGfDirMap().MakeTestDataDir(t)
+	gfdm, cleanup := makeGfDirMap().MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()
@@ -406,7 +406,7 @@ func TestWriteFile(t *testing.T) {
 }
 
 func TestKeepBadResults(t *testing.T) {
-	gfdm, cleanup := makeGfDirMap().MakeTestDataDir(t)
+	gfdm, cleanup := makeGfDirMap().MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()
@@ -591,7 +591,7 @@ func TestAddKeepBadResultsFlag(t *testing.T) {
 }
 
 func TestGfContentsMatch(t *testing.T) {
-	gfdm, cleanup := makeGfDirMap().MakeTestDataDir(t)
+	gfdm, cleanup := makeGfDirMap().MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()
@@ -696,7 +696,7 @@ func TestGfContentsMatch(t *testing.T) {
 func TestGetExpVal(t *testing.T) {
 	newContent := t.Name() + ": New! New! New!"
 
-	gfdm, cleanup := makeGfDirMap().MakeTestDataDir(t)
+	gfdm, cleanup := makeGfDirMap().MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()
@@ -826,7 +826,7 @@ func TestGetExpVal(t *testing.T) {
 }
 
 func TestMakeGoldenFileDir(t *testing.T) {
-	gfdm, cleanup := makeGfDirMap().MakeTestDataDir(t)
+	gfdm, cleanup := makeGfDirMap().MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()
@@ -912,7 +912,7 @@ func TestMakeGoldenFileDir(t *testing.T) {
 }
 
 func TestCheckFile(t *testing.T) {
-	gfdm, cleanup := makeGfDirMap().MakeTestDataDir(t)
+	gfdm, cleanup := makeGfDirMap().MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()

@@ -159,7 +159,7 @@ func TestCmpFileContent(t *testing.T) {
 		missingFile = "missing"
 	)
 
-	tmplDM := DirMap{
+	tmplDM := TestDataDirMap{
 		f1: {
 			Filename:   "file1",
 			Exists:     true,
@@ -195,7 +195,7 @@ func TestCmpFileContent(t *testing.T) {
 		},
 	}
 
-	dm, cleanup := tmplDM.MakeTestDataDir(t)
+	dm, cleanup := tmplDM.MakeDir(t)
 
 	if cleanup != nil {
 		defer cleanup()
