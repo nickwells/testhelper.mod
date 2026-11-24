@@ -6,41 +6,19 @@ import (
 	"testing"
 )
 
-const (
-	diffDirSubDir        = "diffDir"
-	diffFileSubDir       = "diffFile"
-	reportDirDiffsSubDir = "reportDirDiffs"
+var (
+	gfcDiffDir        = GoldenFileCfg{ID: "diffDir"}
+	gfcDiffFile       = GoldenFileCfg{ID: "diffFile"}
+	gfcReportDirDiffs = GoldenFileCfg{ID: "reportDirDiffs"}
 )
-
-var gfcDiffDir = GoldenFileCfg{
-	DirNames:               []string{diffDirSubDir},
-	UpdFlagName:            "upd-files-diffDir",
-	KeepBadResultsFlagName: "keep-bad-results-diffDir",
-}
 
 func init() {
 	gfcDiffDir.AddUpdateFlag()
 	gfcDiffDir.AddKeepBadResultsFlag()
-}
 
-var gfcDiffFile = GoldenFileCfg{
-	DirNames:               []string{diffFileSubDir},
-	UpdFlagName:            "upd-files-diffFile",
-	KeepBadResultsFlagName: "keep-bad-results-diffFile",
-}
-
-func init() {
 	gfcDiffFile.AddUpdateFlag()
 	gfcDiffFile.AddKeepBadResultsFlag()
-}
 
-var gfcReportDirDiffs = GoldenFileCfg{
-	DirNames:               []string{reportDirDiffsSubDir},
-	UpdFlagName:            "upd-files-reportDirDiffs",
-	KeepBadResultsFlagName: "keep-bad-results-reportDirDiffs",
-}
-
-func init() {
 	gfcReportDirDiffs.AddUpdateFlag()
 	gfcReportDirDiffs.AddKeepBadResultsFlag()
 }

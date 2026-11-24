@@ -6,19 +6,18 @@ import (
 	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
-// This is the golden-file configuration to be used in the example below.
-var exampleGfc = testhelper.GoldenFileCfg{
-	DirNames:               []string{"Echo"},
-	UpdFlagName:            "upd-files-Echo",        // mandatory
-	KeepBadResultsFlagName: "keep-bad-results-Echo", // optional
-}
+// This is the golden-file configuration to be used in the example
+// below. Note that the golden-file directory will be called "Echo" and the
+// update-golden-files and keep-bad-results flags will have the default
+// values ending with "Echo". To override these defaults you may set
+// DirNames, UpdFlagName and KeepBadResultsFlagName explicitly.
+var exampleGfc = testhelper.GoldenFileCfg{ID: "Echo"}
 
 // You must, at least, add the update flag, otherwise GoldenFileCfg.Check
-// will panic. If you have given a KeepBadResultsFlagName value (as above)
-// then that flag must be added too.
+// will panic.
 func init() {
-	exampleGfc.AddUpdateFlag()
-	exampleGfc.AddKeepBadResultsFlag()
+	exampleGfc.AddUpdateFlag()         // mandatory
+	exampleGfc.AddKeepBadResultsFlag() // optional
 }
 
 // Echo is a function to be tested. It just returns the value it was passed.
@@ -61,6 +60,9 @@ func ExampleGoldenFileCfg() {
 
 	for _, tc := range testcases {
 		val := Echo(tc.echoVal)
+
+		// Check uses the testcase Name (from the embedded testhelper.ID)
+		// as the golden-file name
 		exampleGfc.Check(t, tc.IDStr(), tc.Name, []byte(val))
 	}
 
@@ -71,20 +73,20 @@ func ExampleGoldenFileCfg() {
 	fmt.Println(testOutput)
 
 	// Output:
-	// goldenFile_example_test.go:99: test: goldenFile_example_test.go:53: test1
-	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden file "testdata/GoldenFiles/Echo/test1"
+	// goldenFile_example_test.go:99: test: goldenFile_example_test.go:52: test1
+	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden-file "testdata/GoldenFiles/Echo/test1"
 	//     goldenFile_example_test.go:99: 	: error: open testdata/GoldenFiles/Echo/test1: no such file or directory
 	//     goldenFile_example_test.go:99: 	: ---
-	//     goldenFile_example_test.go:99: 	: to update the golden file
-	//     goldenFile_example_test.go:99: 		: pass "-upd-files-Echo" to 'go test'
+	//     goldenFile_example_test.go:99: 	: to update the golden-file
+	//     goldenFile_example_test.go:99: 		: pass "-upd-golden-files-Echo" to 'go test'
 	//     goldenFile_example_test.go:99: 	: actual
 	//     test1
-	//     goldenFile_example_test.go:99: test: goldenFile_example_test.go:57: test2
-	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden file "testdata/GoldenFiles/Echo/test2"
+	//     goldenFile_example_test.go:99: test: goldenFile_example_test.go:56: test2
+	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden-file "testdata/GoldenFiles/Echo/test2"
 	//     goldenFile_example_test.go:99: 	: error: open testdata/GoldenFiles/Echo/test2: no such file or directory
 	//     goldenFile_example_test.go:99: 	: ---
-	//     goldenFile_example_test.go:99: 	: to update the golden file
-	//     goldenFile_example_test.go:99: 		: pass "-upd-files-Echo" to 'go test'
+	//     goldenFile_example_test.go:99: 	: to update the golden-file
+	//     goldenFile_example_test.go:99: 		: pass "-upd-golden-files-Echo" to 'go test'
 	//     goldenFile_example_test.go:99: 	: actual
 	//     test2
 }

@@ -30,7 +30,7 @@ const (
 )
 
 // makeGfDirMap creates and returns the set of directories and files to be
-// used to test the Golden File functions.
+// used to test the Golden-File functions.
 func makeGfDirMap() TestDataDirMap {
 	const baseContent = "GoldenFile: "
 
@@ -189,19 +189,17 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 		{
 			ID: MkID("good GFC - has update flag"),
 			gfc: &GoldenFileCfg{
-				DirNames: []string{"feature", "GoldenFiles"},
+				DirNames: []string{"feature"},
 
 				UpdFlagName:  "upd-files-feature",
 				updFlagAdded: true,
 			},
 		},
 		{
-			ID: MkID("bad GFC - no update flag"),
-			ExpPanic: MkExpPanic("the name of the flag to" +
-				" update the golden files" +
-				" has not been given"),
+			ID:       MkID("bad GFC - no update flag"),
+			ExpPanic: MkExpPanic(gfcUpdateFlagMissing, gfcUpdateFlagHowto),
 			gfc: &GoldenFileCfg{
-				DirNames: []string{"feature", "GoldenFiles"},
+				DirNames: []string{"feature"},
 			},
 		},
 		{
@@ -210,7 +208,7 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 				` "upd-files-feature". ` +
 				gfcUpdateFlagHowto),
 			gfc: &GoldenFileCfg{
-				DirNames:    []string{"feature", "GoldenFiles"},
+				DirNames:    []string{"feature"},
 				UpdFlagName: "upd-files-feature",
 			},
 		},
@@ -220,7 +218,7 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 				` "keep-bad-results-feature". ` +
 				gfcKeepBadResultsFlagHowto),
 			gfc: &GoldenFileCfg{
-				DirNames:               []string{"feature", "GoldenFiles"},
+				DirNames:               []string{"feature"},
 				UpdFlagName:            "upd-files-feature",
 				updFlagAdded:           true,
 				KeepBadResultsFlagName: "keep-bad-results-feature",
@@ -233,7 +231,7 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 			panicked, panicVal, stack := PanicSafe(func() {
 				tc.gfc.validateFlags()
 			})
-			CheckExpPanic(t, panicked, panicVal, tc, stack)
+			CheckExpPanicError(t, panicked, panicVal, tc, stack)
 		})
 	}
 }
@@ -284,7 +282,7 @@ func TestWriteFile(t *testing.T) {
 			filename: tmpDirFName,
 			val:      "TEST: non-local-file",
 			expTestLog: gfIntro + "test: ID\n" +
-				gfIntro + "\t: bad test filename: \"" + tmpDirFName + "\"\n" +
+				gfIntro + "\t: bad test file name: \"" + tmpDirFName + "\"\n" +
 				gfIntro + "\t: it is not local to the test directory\n" +
 				gfIntro + "\t: the test file has not been written\n",
 			expFailed: true,
@@ -333,7 +331,7 @@ func TestWriteFile(t *testing.T) {
 
 		t.Run(tc.Name, func(t *testing.T) {
 			writeOK := GoldenFileCfg{}.writeFile(mt,
-				"test: ID", tc.filename, "test",
+				"test: ID", tc.filename, "test file",
 				[]byte(tc.val))
 
 			DiffBool(t, tc.IDStr(), tc.filename, writeOK, tc.expWriteOK)
@@ -603,7 +601,7 @@ func TestGfContentsMatch(t *testing.T) {
 			val:      "TestGfContentsMatch: any value",
 			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro + "\t: couldn't save the original contents\n" +
-				gfIntro + "\t: couldn't read the golden file: \"" +
+				gfIntro + "\t: couldn't read the golden-file: \"" +
 				gfdm[gfdmUnreadableFile].Filename + "\"\n" +
 				gfIntro + "\t: error: open " +
 				gfdm[gfdmUnreadableFile].Filename +
@@ -691,7 +689,7 @@ func TestGetExpVal(t *testing.T) {
 			filename: gfdm[gfdmMissingFile1].Filename,
 			expTestLog: gfIntro + "test: ID\n" +
 				gfIntro +
-				"\t: couldn't read the expected value from the golden file \"" +
+				"\t: couldn't read the expected value from the golden-file \"" +
 				gfdm[gfdmMissingFile1].Filename + "\"\n" +
 				gfIntro + "\t: error: open " + gfdm[gfdmMissingFile1].Filename +
 				": no such file or directory\n",
@@ -732,7 +730,7 @@ func TestGetExpVal(t *testing.T) {
 			expFileExists: true,
 			expContent:    gfdm[gfdmUnwriteableFile].Content,
 			expTestLog: gfIntro + "test: ID\n" +
-				gfIntro + "\t: couldn't write the golden file: \"" +
+				gfIntro + "\t: couldn't write the golden-file: \"" +
 				gfdm[gfdmUnwriteableFile].Filename + "\"\n" +
 				gfIntro + "\t: error: open " +
 				gfdm[gfdmUnwriteableFile].Filename + ": permission denied\n",
@@ -919,13 +917,13 @@ func TestCheckFile(t *testing.T) {
 			expOK: false,
 			expTestLog: gfIntro + "test ID\n" +
 				gfIntro +
-				"\t: couldn't read the expected value from the golden file \"" +
+				"\t: couldn't read the expected value from the golden-file \"" +
 				gfdm[gfdmMissingFile1].Filename + "\"\n" +
 				gfIntro + "\t: error: open " +
 				gfdm[gfdmMissingFile1].Filename +
 				": no such file or directory\n" +
 				gfIntro + "\t: ---\n" +
-				gfIntro + "\t: to update the golden file\n" +
+				gfIntro + "\t: to update the golden-file\n" +
 				gfIntro + "\t\t: pass \"-any\" to 'go test'\n" +
 				gfIntro + "\t: actual\n" +
 				"    Differing value\n",
@@ -950,9 +948,9 @@ func TestCheckFile(t *testing.T) {
 				gfIntro + "\t: value is incorrect\n" +
 				gfIntro + "\t: ---\n" +
 				gfIntro + "\t: the value differs from" +
-				" the contents of the golden file: \"" +
+				" the contents of the golden-file: \"" +
 				gfdm[gfdmExistingFile1].Filename + "\"\n" +
-				gfIntro + "\t: to update the golden file\n" +
+				gfIntro + "\t: to update the golden-file\n" +
 				gfIntro + "\t\t: pass \"-any\" to 'go test'\n",
 			expFailed: true,
 		},
