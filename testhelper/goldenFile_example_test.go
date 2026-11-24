@@ -9,7 +9,6 @@ import (
 // This is the golden-file configuration to be used in the example below.
 var exampleGfc = testhelper.GoldenFileCfg{
 	DirNames:               []string{"Echo"},
-	Sfx:                    "txt",                   // optional
 	UpdFlagName:            "upd-files-Echo",        // mandatory
 	KeepBadResultsFlagName: "keep-bad-results-Echo", // optional
 }
@@ -72,17 +71,17 @@ func ExampleGoldenFileCfg() {
 	fmt.Println(testOutput)
 
 	// Output:
-	// goldenFile_example_test.go:99: test: goldenFile_example_test.go:54: test1
-	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden file "testdata/GoldenFiles/Echo/test1.txt"
-	//     goldenFile_example_test.go:99: 	: error: open testdata/GoldenFiles/Echo/test1.txt: no such file or directory
+	// goldenFile_example_test.go:99: test: goldenFile_example_test.go:53: test1
+	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden file "testdata/GoldenFiles/Echo/test1"
+	//     goldenFile_example_test.go:99: 	: error: open testdata/GoldenFiles/Echo/test1: no such file or directory
 	//     goldenFile_example_test.go:99: 	: ---
 	//     goldenFile_example_test.go:99: 	: to update the golden file
 	//     goldenFile_example_test.go:99: 		: pass "-upd-files-Echo" to 'go test'
 	//     goldenFile_example_test.go:99: 	: actual
 	//     test1
-	//     goldenFile_example_test.go:99: test: goldenFile_example_test.go:58: test2
-	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden file "testdata/GoldenFiles/Echo/test2.txt"
-	//     goldenFile_example_test.go:99: 	: error: open testdata/GoldenFiles/Echo/test2.txt: no such file or directory
+	//     goldenFile_example_test.go:99: test: goldenFile_example_test.go:57: test2
+	//     goldenFile_example_test.go:99: 	: couldn't read the expected value from the golden file "testdata/GoldenFiles/Echo/test2"
+	//     goldenFile_example_test.go:99: 	: error: open testdata/GoldenFiles/Echo/test2: no such file or directory
 	//     goldenFile_example_test.go:99: 	: ---
 	//     goldenFile_example_test.go:99: 	: to update the golden file
 	//     goldenFile_example_test.go:99: 		: pass "-upd-files-Echo" to 'go test'

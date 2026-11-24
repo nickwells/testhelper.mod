@@ -174,7 +174,9 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 
 // DiffString compares the actual against the expected value and reports an
 // error if they differ. It reports errors giving the character number of the
-// first difference. The first parameter should be a testing.T pointer.
+// first difference. The first parameter should be a testing.T pointer. If
+// either string consists of multiple lines then the actual and expected
+// values are compared as slices of lines.
 //
 // See also [DiffStringMultiLine] and [DiffStringContains]
 //
@@ -182,60 +184,42 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
 	t.Helper()
 
-	return TemplateDiff(t, id, name, act, exp, nil, reportStringDiff)
-}
+	if act == exp {
+		return false
+	}
 
-// DiffStringMultiLine compares the actual against the expected value and
-// reports an error if they differ. It reports errors giving the line number
-// of the first difference. Differences within the line are reported as for
-// DiffString. The first parameter should be a testing.T pointer.
-//
-// See also [DiffString] and [DiffStringContains]
-//
-// It returns true if the actual and expected values differ, false otherwise.
-func DiffStringMultiLine[S ~string](
-	t TI, id, name string, act, exp S,
-) bool {
-	t.Helper()
+	actStrSlice := strings.Split(string(act), "\n")
+	expStrSlice := strings.Split(string(exp), "\n")
 
-	stringsDiffer := false
+	if strings.HasSuffix(string(act), "\n") {
+		actStrSlice = actStrSlice[:len(actStrSlice)-1]
 
-	if act != exp {
-		actStrSlice := strings.Split(string(act), "\n")
-		expStrSlice := strings.Split(string(exp), "\n")
-
-		if strings.HasSuffix(string(act), "\n") {
-			actStrSlice = actStrSlice[:len(actStrSlice)-1]
-
-			if !strings.HasSuffix(string(exp), "\n") {
-				t.Log(id)
-				t.Log("\t: the actual value has a trailing newline")
-				t.Log("\t: the expected value does not")
-				t.Errorf("\t: %s is incorrect\n", name)
-
-				stringsDiffer = true
-			}
-		}
-
-		if strings.HasSuffix(string(exp), "\n") {
-			expStrSlice = expStrSlice[:len(expStrSlice)-1]
-
-			if !strings.HasSuffix(string(act), "\n") {
-				t.Log(id)
-				t.Log("\t: the actual value has no trailing newline")
-				t.Log("\t: the expected value does")
-				t.Errorf("\t: %s is incorrect\n", name)
-
-				stringsDiffer = true
-			}
-		}
-
-		if DiffSliceString(t, id, name, actStrSlice, expStrSlice) {
-			stringsDiffer = true
+		if !strings.HasSuffix(string(exp), "\n") {
+			t.Log(id)
+			t.Log("\t: the actual value has a trailing newline")
+			t.Log("\t: the expected value does not")
+			t.Errorf("\t: %s is incorrect\n", name)
 		}
 	}
 
-	return stringsDiffer
+	if strings.HasSuffix(string(exp), "\n") {
+		expStrSlice = expStrSlice[:len(expStrSlice)-1]
+
+		if !strings.HasSuffix(string(act), "\n") {
+			t.Log(id)
+			t.Log("\t: the actual value has no trailing newline")
+			t.Log("\t: the expected value does")
+			t.Errorf("\t: %s is incorrect\n", name)
+		}
+	}
+
+	if len(actStrSlice) > 1 || len(expStrSlice) > 1 {
+		DiffSliceString(t, id, name+" lines", actStrSlice, expStrSlice)
+	} else {
+		TemplateDiff(t, id, name, act, exp, nil, reportStringDiff)
+	}
+
+	return true
 }
 
 // missingParts returns the entries in exp which are not in act

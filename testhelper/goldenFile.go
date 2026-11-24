@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -66,14 +67,6 @@ const (
 //
 //	"abc/mypackage/testdata/GoldenFiles/featureX/test1"
 //
-// Pfx is an optional prefix - leave it as an empty string to exclude it. If
-// it is non-empty it will be prefixed to the filename separated by a
-// period.
-//
-// Sfx is an optional suffix - leave it as an empty string to exclude it. If
-// it is non-empty it will be suffixed to the filename separated by a
-// period.
-//
 // UpdFlagName is the name of a flag that will set a bool used to decide
 // whether or not to update the golden file. This must be set and the
 // AddUpdateFlag method called (typically in an init() function).
@@ -85,8 +78,6 @@ const (
 // function).
 type GoldenFileCfg struct {
 	DirNames []string
-	Pfx      string
-	Sfx      string
 
 	UpdFlagName  string
 	updFlag      bool
@@ -194,8 +185,6 @@ func (gfc *GoldenFileCfg) validateFlags() {
 //
 //	gfc := testhelper.GoldenFileCfg{
 //	    DirNames:    []string{"feature"},
-//	    Pfx:         "values",
-//	    Sfx:         "txt",
 //	    UpdFlagName: "upd-files-feature",
 //	}
 //
@@ -229,19 +218,7 @@ func (gfc GoldenFileCfg) Check(t TI, id, gfName string, val []byte) bool {
 // Note that any supplied name is "cleaned" by removing any part prior to an
 // embedded filepath.Separator.
 func (gfc GoldenFileCfg) PathName(name string) string {
-	fNameParts := make([]string, 0)
-
-	if gfc.Pfx != "" {
-		fNameParts = append(fNameParts, gfc.Pfx)
-	}
-
-	fNameParts = append(fNameParts, filepath.Base(name))
-
-	if gfc.Sfx != "" {
-		fNameParts = append(fNameParts, gfc.Sfx)
-	}
-
-	fName := strings.Join(fNameParts, ".")
+	fName := filepath.Base(name)
 
 	const (
 		testdata = "testdata"
@@ -275,21 +252,28 @@ func (gfc GoldenFileCfg) PathName(name string) string {
 // errors it finds including any problems reading from or writing to the
 // golden file itself. If the updGF flag is set to true then the golden file
 // will be updated with the supplied value.
-func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, val []byte) bool {
+func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, actVal []byte,
+) bool {
 	t.Helper()
 
-	expVal, ok := gfc.getExpVal(t, id, gfPath, val)
+	expVal, ok := gfc.getExpVal(t, id, gfPath, actVal)
 	if !ok {
 		t.Log("\t: ---")
 		t.Log("\t: to update the golden file")
 		gfc.logFlag(t, gfc.UpdFlagName)
-		t.Error("\t: actual\n" + string(val))
+		t.Error("\t: actual\n" + string(actVal))
 
 		return false
 	}
 
-	if !DiffStringMultiLine(t, id, "value", string(val), string(expVal)) {
-		return true
+	if utf8.Valid(actVal) && utf8.Valid(expVal) {
+		if !DiffString(t, id, "value", string(actVal), string(expVal)) {
+			return true
+		}
+	} else {
+		if !DiffSlice(t, id, "byte", actVal, expVal) {
+			return true
+		}
 	}
 
 	t.Log("\t: ---")
@@ -298,7 +282,7 @@ func (gfc GoldenFileCfg) checkFile(t TI, id, gfPath string, val []byte) bool {
 	t.Log("\t: to update the golden file")
 	gfc.logFlag(t, gfc.UpdFlagName)
 
-	gfc.keepBadResults(t, id, gfPath, val)
+	gfc.keepBadResults(t, id, gfPath, actVal)
 
 	return false
 }

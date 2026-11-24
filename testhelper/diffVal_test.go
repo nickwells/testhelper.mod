@@ -88,7 +88,7 @@ func TestDiffInt(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -152,7 +152,7 @@ func TestDiffDuration(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -201,7 +201,7 @@ func TestDiffIntWithStringer(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -255,7 +255,7 @@ func TestDiffFloat(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -357,46 +357,6 @@ func TestDiffString(t *testing.T) {
 				diffValIntro + "\t: val is incorrect\n",
 			expFailed: true,
 		},
-	}
-
-	for _, tc := range testCases {
-		mt := &testhelper.MockT{}
-
-		t.Run(tc.Name, func(t *testing.T) {
-			diff := testhelper.DiffString(mt, "id", "val",
-				tc.actVal, tc.expVal)
-
-			testhelper.DiffBool(t, tc.IDStr(), "diff", diff, tc.expDiff)
-
-			testLog, testFailed, testFatal := mt.GetMockAll()
-
-			if testLog != tc.expTestLog {
-				t.Log("\t: expected test log:")
-				t.Log(tc.expTestLog)
-				t.Log("\t:   actual test log:")
-				t.Log(testLog)
-				t.Error("\t: DiffString failed")
-			}
-
-			testhelper.DiffBool(t, tc.IDStr(), "test failed",
-				testFailed, tc.expFailed)
-			testhelper.DiffBool(t, tc.IDStr(), "test fatal",
-				testFatal, tc.expFatal)
-
-			mt.ResetMock()
-		})
-	}
-}
-
-func TestDiffMultiLineString(t *testing.T) {
-	testCases := []struct {
-		testhelper.ID
-		actVal, expVal string
-		expDiff        bool
-		expTestLog     string
-		expFailed      bool
-		expFatal       bool
-	}{
 		{
 			ID:     testhelper.MkID("strings match"),
 			actVal: "hello\nworld",
@@ -412,7 +372,7 @@ func TestDiffMultiLineString(t *testing.T) {
 				diffValIntro + "\t:   actual val lines length: 2\n" +
 				diffValIntro + "\t:                      diff: 1\n" +
 				diffValIntro + "\t: 1 missing value\n" +
-				diffValIntro + "\t: val lines [2]: blahblah\n" +
+				diffValIntro + "\t\tblahblah\n" +
 				diffValIntro + "\t: 2 differences found\n" +
 				diffValIntro + "\t: val lines is incorrect\n",
 			expFailed: true,
@@ -445,7 +405,7 @@ func TestDiffMultiLineString(t *testing.T) {
 		mt := &testhelper.MockT{}
 
 		t.Run(tc.Name, func(t *testing.T) {
-			diff := testhelper.DiffStringMultiLine(mt, "id", "val",
+			diff := testhelper.DiffString(mt, "id", "val",
 				tc.actVal, tc.expVal)
 
 			testhelper.DiffBool(t, tc.IDStr(), "diff", diff, tc.expDiff)
@@ -457,6 +417,7 @@ func TestDiffMultiLineString(t *testing.T) {
 				t.Log(tc.expTestLog)
 				t.Log("\t:   actual test log:")
 				t.Log(testLog)
+				t.Error("\t: DiffString failed")
 			}
 
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
@@ -533,7 +494,7 @@ func TestDiffStringer(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -598,7 +559,7 @@ func TestDiffBool(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 
 			if testFailed != tc.expFailed {
@@ -681,7 +642,7 @@ func TestDiffErr(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -817,7 +778,7 @@ func TestDiffTime(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)
@@ -924,7 +885,7 @@ func TestDiffTimeApprox(t *testing.T) {
 
 			testLog, testFailed, testFatal := mt.GetMockAll()
 
-			testhelper.DiffStringMultiLine(t, tc.IDStr(), "test log",
+			testhelper.DiffString(t, tc.IDStr(), "test log",
 				testLog, tc.expTestLog)
 			testhelper.DiffBool(t, tc.IDStr(), "test failed",
 				testFailed, tc.expFailed)

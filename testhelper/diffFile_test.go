@@ -14,7 +14,6 @@ const (
 
 var gfcDiffDir = GoldenFileCfg{
 	DirNames:               []string{diffDirSubDir},
-	Sfx:                    "txt",
 	UpdFlagName:            "upd-files-diffDir",
 	KeepBadResultsFlagName: "keep-bad-results-diffDir",
 }
@@ -26,7 +25,6 @@ func init() {
 
 var gfcDiffFile = GoldenFileCfg{
 	DirNames:               []string{diffFileSubDir},
-	Sfx:                    "txt",
 	UpdFlagName:            "upd-files-diffFile",
 	KeepBadResultsFlagName: "keep-bad-results-diffFile",
 }
@@ -38,7 +36,6 @@ func init() {
 
 var gfcReportDirDiffs = GoldenFileCfg{
 	DirNames:               []string{reportDirDiffsSubDir},
-	Sfx:                    "txt",
 	UpdFlagName:            "upd-files-reportDirDiffs",
 	KeepBadResultsFlagName: "keep-bad-results-reportDirDiffs",
 }
