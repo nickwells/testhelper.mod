@@ -178,7 +178,7 @@ func reportStringDiff[S ~string](t TI, name string, act, exp S) {
 // either string consists of multiple lines then the actual and expected
 // values are compared as slices of lines.
 //
-// See also [DiffStringMultiLine] and [DiffStringContains]
+// See also [DiffStringContains]
 //
 // It returns true if the actual and expected values differ, false otherwise.
 func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
@@ -192,6 +192,7 @@ func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
 	expStrSlice := strings.Split(string(exp), "\n")
 
 	if strings.HasSuffix(string(act), "\n") {
+		// strip the empty string at the end of the slice
 		actStrSlice = actStrSlice[:len(actStrSlice)-1]
 
 		if !strings.HasSuffix(string(exp), "\n") {
@@ -203,6 +204,7 @@ func DiffString[S ~string](t TI, id, name string, act, exp S) bool {
 	}
 
 	if strings.HasSuffix(string(exp), "\n") {
+		// strip the empty string at the end of the slice
 		expStrSlice = expStrSlice[:len(expStrSlice)-1]
 
 		if !strings.HasSuffix(string(act), "\n") {
@@ -239,7 +241,7 @@ func missingParts[S ~string](act S, exp []S) []S {
 // actual value does not contain all of the expected values it will report
 // the error. The first parameter should be a testing.T pointer.
 //
-// See also [DiffStringMultiLine] and [DiffString].
+// See also [DiffString].
 //
 // It returns true if the actual value doesn't contain all the expected
 // values, false otherwise.
