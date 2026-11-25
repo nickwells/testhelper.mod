@@ -51,17 +51,17 @@ testhelper.ID as follows:
 
 This way of constructing a test case struct has the advantage that the
 constructed ID string gives more information about where the test was
-constructed and several of the testhelper functions take a testhelper.ID (or
-an interface which it satisfies).
-
-The problem which the testhelper.ID solves is that reporting just the index
-number of a test (as in the previous example) imposes work on the
-tester such as counting tests to reach the failing test case. Using
+constructed. The problem which the testhelper.ID solves is that reporting
+just the index number of a test (as in the previous example) imposes work on
+the tester such as counting tests to reach the failing test case. Using
 testhelper.ID gives you the filename and line number where the ID was
 instantiated.
 
 There are additional mixin structs beside ID which allow you to record such
-things as whether an error is expected and if so what the error string should
-contain.
+things as whether an error or a panic is expected and if so what the error
+string should contain. If you are expecting a panic you can pass a test
+function as a parameter to the testhelper.PanicSafe function and this will
+return whether or not a panic was detected, the panic value and a stack
+trace. These can be checked by various ...Panic... functions.
 */
 package testhelper
