@@ -147,7 +147,7 @@ func TestGoldenFilePathName(t *testing.T) {
 		},
 		{
 			ID: MkID("bad filename (has embedded ..)"),
-			ExpPanic: MkExpPanic("bad DirNames: " +
+			ExpPanic: MkExpPanicError("bad DirNames: " +
 				`"testdata/subdir/f" must start with "testdata/GoldenFiles"`),
 			gfc: GoldenFileCfg{
 				DirNames: []string{"..", "subdir"},
@@ -160,13 +160,13 @@ func TestGoldenFilePathName(t *testing.T) {
 		t.Run(tc.Name, func(t *testing.T) {
 			var path string
 
-			panicked, panicVal, stack := PanicSafe(func() {
+			pi := PanicSafe(func() {
 				path = tc.gfc.PathName(tc.fname)
 			})
 
-			CheckExpPanicError(t, panicked, panicVal, tc, stack)
+			CheckExpPanic(t, pi, tc)
 
-			if panicked {
+			if pi.Panicked {
 				return
 			}
 
@@ -197,14 +197,14 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 		},
 		{
 			ID:       MkID("bad GFC - no update flag"),
-			ExpPanic: MkExpPanic(gfcUpdateFlagMissing, gfcUpdateFlagHowto),
+			ExpPanic: MkExpPanicError(gfcUpdateFlagMissing, gfcUpdateFlagHowto),
 			gfc: &GoldenFileCfg{
 				DirNames: []string{"feature"},
 			},
 		},
 		{
 			ID: MkID("bad GFC - update flag - not added"),
-			ExpPanic: MkExpPanic(gfcUpdateFlagMissing +
+			ExpPanic: MkExpPanicError(gfcUpdateFlagMissing +
 				` "upd-files-feature". ` +
 				gfcUpdateFlagHowto),
 			gfc: &GoldenFileCfg{
@@ -214,7 +214,7 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 		},
 		{
 			ID: MkID("bad GFC - has keep bad results flag - not added"),
-			ExpPanic: MkExpPanic(gfcKeepBadResultsFlagMissing +
+			ExpPanic: MkExpPanicError(gfcKeepBadResultsFlagMissing +
 				` "keep-bad-results-feature". ` +
 				gfcKeepBadResultsFlagHowto),
 			gfc: &GoldenFileCfg{
@@ -228,10 +228,10 @@ func TestGoldenFileConfig_validateFlags(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.Name, func(t *testing.T) {
-			panicked, panicVal, stack := PanicSafe(func() {
+			pi := PanicSafe(func() {
 				tc.gfc.validateFlags()
 			})
-			CheckExpPanicError(t, panicked, panicVal, tc, stack)
+			CheckExpPanic(t, pi, tc)
 		})
 	}
 }
@@ -497,7 +497,7 @@ func TestAddUpdateFlag(t *testing.T) {
 		},
 		{
 			ID: MkID("bad - no flag name"),
-			ExpPanic: MkExpPanic(
+			ExpPanic: MkExpPanicError(
 				"AddUpdateFlag has been called for files in " +
 					expGfGlob +
 					" but the GoldenFileCfg has no flag name set"),
@@ -509,10 +509,10 @@ func TestAddUpdateFlag(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.Name, func(t *testing.T) {
-			panicked, panicVal, stackTrace := PanicSafe(func() {
+			pi := PanicSafe(func() {
 				tc.gfc.AddUpdateFlag()
 			})
-			CheckExpPanicError(t, panicked, panicVal, tc, stackTrace)
+			CheckExpPanic(t, pi, tc)
 		})
 	}
 }
@@ -534,7 +534,7 @@ func TestAddKeepBadResultsFlag(t *testing.T) {
 		},
 		{
 			ID: MkID("bad - no flag name"),
-			ExpPanic: MkExpPanic(
+			ExpPanic: MkExpPanicError(
 				"AddKeepBadResultsFlag has been called for files in " +
 					expGfGlob +
 					" but the GoldenFileCfg has no flag name set"),
@@ -546,10 +546,10 @@ func TestAddKeepBadResultsFlag(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.Name, func(t *testing.T) {
-			panicked, panicVal, stackTrace := PanicSafe(func() {
+			pi := PanicSafe(func() {
 				tc.gfc.AddKeepBadResultsFlag()
 			})
-			CheckExpPanicError(t, panicked, panicVal, tc, stackTrace)
+			CheckExpPanic(t, pi, tc)
 		})
 	}
 }

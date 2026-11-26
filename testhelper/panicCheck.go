@@ -5,45 +5,84 @@ import (
 	"runtime/debug"
 )
 
-// ExpPanic records common details about panic expectations for a test
-// case. It is intended that this should be embedded in a test case
-// structure, which will also have an ID structure embedded. The resulting
-// test case can then be passed to the CheckExpPanic func. It is similar to the
-// ExpErr structure in form and intended use.
+// PanicInfo holds the details of a panic. Panicked is set to false if no
+// panic was detected.
+type PanicInfo struct {
+	// Panicked is set to true if a panic was detected
+	Panicked bool
+	// PanicVal is set to the recovered value
+	PanicVal any
+	// Stack records the call stack at the point the panic was recovered
+	Stack []byte
+}
+
+// PanicType records the expected type of a panic value
+type PanicType int
+
+// The PanicType values given here are the values understood by the
+// panic-checking testhelpers.
 //
-// Note that this expects any panic value to be a string and it will report
-// an error if that is not the case.
+// # PTString indicates that the panic value should be a string
+//
+// PTError indicates that the panic value should be an error
+const (
+	PTString PanicType = iota
+	PTError
+)
+
+// ExpPanic records details about panic expectations for a test case. It is
+// intended that this should be embedded in a test case structure, which may
+// also have an [ID] structure embedded. The resulting test case can then be
+// passed to the [CheckExpPanic] or [CheckExpPanicWithID] func. It is similar
+// to the [ExpErr] structure in form and intended use.
+//
+// The default value is suitable for the case where no panic is expected.
 type ExpPanic struct {
 	Expected      bool
 	ShouldContain []string
+	ExpType       PanicType
 }
 
-// MkExpPanic is a constructor for the ExpPanic struct. The Expected
-// flag is always set to true and the slice of strings that the panic should
-// contain is set to the slice of strings passed. For an ExpPanic where a
-// panic is not expected just leave it in its default state.
+// MkExpPanic is a constructor for an [ExpPanic]. The Expected flag is
+// set to true and the slice of strings that the panic should contain is set
+// to the passed value. Use this constructor if the panic value should be a
+// string. See also [MkExpPanicError].
 func MkExpPanic(s ...string) ExpPanic {
 	return ExpPanic{
 		Expected:      true,
 		ShouldContain: s,
+		ExpType:       PTString,
 	}
 }
 
-// PanicExpected returns true or false according to the value of the
-// PanicExpected field
-func (p ExpPanic) PanicExpected() bool {
-	return p.Expected
+// MkExpPanicError is a constructor for an [ExpPanic]. The Expected
+// flag is set to true and the slice of strings that the panic should
+// contain is set to the passed value. Use this constructor if the
+// panic value should be an error. See also [MkExpPanic].
+func MkExpPanicError(s ...string) ExpPanic {
+	return ExpPanic{
+		Expected:      true,
+		ShouldContain: s,
+		ExpType:       PTError,
+	}
 }
 
-// PanicShldCont returns the value of the ShouldContain field
-func (p ExpPanic) PanicShldCont() []string {
-	return p.ShouldContain
-}
+// PanicExpected returns true if a panic is expected, false otherwise.
+func (p ExpPanic) PanicExpected() bool { return p.Expected }
 
-// TestPanic is an interface wrapping the panic expectation methods
+// PanicShldCont returns the set of strings that the panic value should
+// contain.
+func (p ExpPanic) PanicShldCont() []string { return p.ShouldContain }
+
+// PanicType returns the expected type of the panic value
+func (p ExpPanic) PanicType() PanicType { return p.ExpType }
+
+// TestPanic is an interface wrapping the panic expectation methods. It is
+// satisfied by an [ExpPanic].
 type TestPanic interface {
 	PanicExpected() bool
 	PanicShldCont() []string
+	PanicType() PanicType
 }
 
 // TestCaseWithPanic combines the TestCase and TestPanic interfaces
@@ -52,231 +91,139 @@ type TestCaseWithPanic interface {
 	TestPanic
 }
 
-// PanicSafe will call the passed func and if it has panicked it will return
-// true, the recovered panic value and the stack trace showing where the
-// panic occurred. If it has not panicked it returns false, nil and nil.
-//
-// You can call it passing a closure that does the work you are testing or
-// any func matching the signature. It is intended to reduce the volume of
-// boilerplate code you need.
-func PanicSafe(f func()) (panicked bool, panicVal any, stackTrace []byte) {
+// PanicSafe will call the passed func and return the [PanicInfo] which will
+// have been populated with the panic values if a panic was detected. This
+// [PanicInfo] can then be passed to [CheckExpPanic], [CheckExpPanicWithID]
+// or [CheckNoPanic] for comparison with the expected values.
+func PanicSafe(f func()) (pi PanicInfo) {
 	defer func() {
 		if r := recover(); r != nil {
-			panicked = true
-			panicVal = r
-			stackTrace = debug.Stack()
+			pi.Panicked = true
+			pi.PanicVal = r
+			pi.Stack = debug.Stack()
 		}
 	}()
 
 	f()
 
-	return panicked, panicVal, stackTrace
+	return pi
 }
 
-// CheckExpPanic calls PanicCheckString using the details from the test case
-// to supply the parameters.
-//
-// The stackTrace parameter is optional (variadic); if more than one is given
-// only the first is used.
-func CheckExpPanic(t TI,
-	panicked bool, panicVal any,
-	tp TestCaseWithPanic,
-	stackTrace ...[]byte,
-) bool {
-	t.Helper()
-
-	return PanicCheckString(t, tp.IDStr(),
-		panicked, tp.PanicExpected(),
-		panicVal, tp.PanicShldCont(),
-		stackTrace...)
-}
-
-// CheckExpPanicError calls PanicCheckError using the details from the test
-// case to supply the parameters.
-//
-// The stackTrace parameter is optional (variadic); if more than one is given
-// only the first is used.
-func CheckExpPanicError(t TI,
-	panicked bool, panicVal any,
-	tp TestCaseWithPanic,
-	stackTrace ...[]byte,
-) bool {
-	t.Helper()
-
-	return PanicCheckError(t, tp.IDStr(),
-		panicked, tp.PanicExpected(),
-		panicVal, tp.PanicShldCont(),
-		stackTrace...)
-}
-
-// PanicCheckString tests the panic value (which should be a string) against
-// the passed values. It will return true if the panic status is unexpected.
-//
-// The stackTrace parameter is optional (variadic); if more than one is given
-// only the first is used.
-func PanicCheckString(t TI, id string,
-	panicked, panicExpected bool,
-	panicVal any, shouldContain []string,
-	stackTrace ...[]byte,
-) bool {
-	t.Helper()
-
-	msgs := badPanicString(panicked, panicExpected, panicVal, shouldContain)
-	if len(msgs) > 0 {
-		t.Log(id)
-
-		if len(stackTrace) > 0 &&
-			len(stackTrace[0]) > 0 {
-			t.Log("\t: stack trace: ", string(stackTrace[0]))
-		}
-
-		showPanicMsgs(t, panicked, panicVal, msgs)
-	}
-
-	return len(msgs) > 0
-}
-
-// PanicCheckError tests the panic value (which should be an error) against
-// the passed values. It will return true if the panic status is
+// CheckExpPanic checks that the [PanicInfo] details match the expected
+// values which can be recorded in a test case structure with [ID] and
+// [ExpPanic] embedded values. It will return true if the panic details are
 // unexpected.
 //
-// The stackTrace parameter is optional (variadic); if more than one is given
-// only the first is used.
-func PanicCheckError(t TI, id string,
-	panicked, panicExpected bool,
-	panicVal any, shouldContain []string,
-	stackTrace ...[]byte,
-) bool {
+// See also [CheckExpPanicWithID], [CheckNoPanic] and [PanicSafe].
+func CheckExpPanic(t TI, pi PanicInfo, tcwp TestCaseWithPanic) bool {
 	t.Helper()
 
-	msgs := badPanicError(panicked, panicExpected, panicVal, shouldContain)
-	if len(msgs) > 0 {
-		t.Log(id)
-
-		if len(stackTrace) > 0 &&
-			len(stackTrace[0]) > 0 {
-			t.Log("\t: stack trace: ", string(stackTrace[0]))
-		}
-
-		showPanicMsgs(t, panicked, panicVal, msgs)
-	}
-
-	return len(msgs) > 0
+	return CheckExpPanicWithID(t, tcwp.IDStr(), pi, tcwp)
 }
 
-// ReportUnexpectedPanic will check if panicked is true and will report the
-// unexpected panic if so. It returns the panicked value. The last parameter
-// (the stack trace) is optional (variadic) and will be skipped if not
-// present. If it is present only the first trace will be used, any other
-// values will be silently ignored.
-func ReportUnexpectedPanic(t TI, id string,
-	panicked bool, panicVal any, stackTrace ...[]byte,
-) bool {
+// CheckExpPanicWithID checks that the [PanicInfo] details match the expected
+// values which can be recorded in an [ExpPanic] value. It will return true
+// if the panic details are unexpected.
+//
+// See also [CheckExpPanicID], [CheckNoPanic] and [PanicSafe].
+func CheckExpPanicWithID(t TI, id string, pi PanicInfo, tp TestPanic) bool {
 	t.Helper()
 
-	if panicked {
-		t.Log(id)
-		t.Logf("\t: panic: %v", panicVal)
-
-		if len(stackTrace) > 0 {
-			t.Log("\t: At: ", string(stackTrace[0]))
-		}
-
-		t.Error("\t: An unexpected panic was seen")
+	if !tp.PanicExpected() {
+		return CheckNoPanic(t, id, pi)
 	}
 
-	return panicked
+	if !pi.Panicked {
+		showProblems(t, id, "a panic was expected but not seen", pi, nil)
+	}
+
+	var (
+		problems []string
+		pvStr    string
+	)
+
+	switch tp.PanicType() {
+	case PTString:
+		pvStr, problems = getPanicValueExpString(pi.PanicVal)
+	case PTError:
+		pvStr, problems = getPanicValueExpError(pi.PanicVal)
+	default:
+		panic(fmt.Errorf("unexpected panic type: %d", tp.PanicType()))
+	}
+
+	if len(problems) == 0 {
+		missing := missingParts(pvStr, tp.PanicShldCont())
+		if len(missing) > 0 {
+			problems = append(problems, "the panic message should contain:")
+			problems = append(problems, missing...)
+		}
+	}
+
+	if len(problems) > 0 {
+		showProblems(t, id, "bad panic", pi, problems)
+	}
+
+	return len(problems) > 0
 }
 
-// badPanicString checks whether the panic which should be a string is
-// unexpected in some way and returns true and some explanatory message if
-// so, false otherwise
-func badPanicString(panicked, panicExpected bool,
-	panicVal any, shouldContain []string,
-) []string {
-	if !panicked || !panicExpected {
-		return badPanic(panicked, panicExpected)
+// CheckNoPanic will check if a panic has been detected and will report the
+// unexpected panic if so. It returns true if a panic was detected, false
+// otherwise.
+//
+// See also [CheckExpPanicID], [CheckExpPanicWithID] and [PanicSafe].
+func CheckNoPanic(t TI, id string, pi PanicInfo) bool {
+	t.Helper()
+
+	if pi.Panicked {
+		showProblems(t, id, "there was an unexpected panic", pi, nil)
 	}
 
-	pvStr, ok := panicVal.(string)
+	return pi.Panicked
+}
+
+// getPanicValueExpString returns the panic value cast to a string. If the
+// value cannot be cast to a string a non-empty list of problems is returned.
+func getPanicValueExpString(pv any) (string, []string) {
+	pvStr, ok := pv.(string)
 	if !ok {
-		return []string{
-			fmt.Sprintf("a panic was seen but it was not a string: %T",
-				panicVal),
-		}
+		return "",
+			[]string{fmt.Sprintf("the panic value was not a string: %T", pv)}
 	}
 
-	return badPanicVal(pvStr, shouldContain)
+	return pvStr, nil
 }
 
-// badPanicError checks whether the panic which should be a error is
-// unexpected in some way and returns true and some explanatory message if
-// so, false otherwise
-func badPanicError(panicked, panicExpected bool,
-	panicVal any, shouldContain []string,
-) []string {
-	if !panicked || !panicExpected {
-		return badPanic(panicked, panicExpected)
-	}
-
-	pvErr, ok := panicVal.(error)
+// getPanicValueExpError tries to cast the panic value to an error. If the
+// cast fails a non-empty list of problems is returned. Otherwise the
+// error.Error() value is returned.
+func getPanicValueExpError(pv any) (string, []string) {
+	pvErr, ok := pv.(error)
 	if !ok {
-		return []string{
-			fmt.Sprintf("a panic was seen but it was not an error: %T",
-				panicVal),
-		}
+		return "",
+			[]string{fmt.Sprintf("the panic value was not an error: %T", pv)}
 	}
 
-	pvStr := pvErr.Error()
-
-	return badPanicVal(pvStr, shouldContain)
+	return pvErr.Error(), nil
 }
 
-// badPanicVal checks the panic value
-func badPanicVal(act string, exp []string) []string {
-	missing := missingParts(act, exp)
-	if len(missing) > 0 {
-		rval := []string{"the panic message should contain:"}
-		return append(rval, missing...)
-	}
-
-	return nil
-}
-
-// badPanic checks the flags
-func badPanic(panicked, panicExpected bool) []string {
-	if !panicked && !panicExpected {
-		return nil
-	}
-
-	if panicked && !panicExpected {
-		return []string{"there was an unexpected panic"}
-	}
-
-	if !panicked && panicExpected {
-		return []string{"a panic was expected but not seen"}
-	}
-
-	return []string{"badPanic has been called unexpectedly"}
-}
-
-// showPanicMsgs reports the problems found with the panic
-func showPanicMsgs(t TI, panicked bool, pv any, msgs []string) {
+// showProblems logs the problems found with the panic in the test log.
+func showProblems(t TI, id, errMsg string, pi PanicInfo, problems []string) {
 	t.Helper()
 
-	if len(msgs) > 0 {
-		if panicked {
-			t.Log("\t: Panic value:")
-			t.Logf("\t\t%#v", pv)
-		}
+	t.Log(id)
 
-		intro := "\t: "
-
-		for _, msg := range msgs {
-			t.Log(intro + msg)
-			intro = "\t\t"
-		}
-
-		t.Error("\t: Bad Panic")
+	if pi.Panicked {
+		t.Log("\t: Panic value:")
+		t.Logf("\t:\t%#v", pi.PanicVal)
 	}
+
+	for _, p := range problems {
+		t.Log("\t: " + p)
+	}
+
+	if len(pi.Stack) > 0 {
+		t.Log("\t: stack trace: ", string(pi.Stack))
+	}
+
+	t.Error("\t: " + errMsg)
 }

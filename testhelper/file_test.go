@@ -15,13 +15,13 @@ func TestMakeTempDir(t *testing.T) {
 
 	var cleanup func()
 
-	panicked, panicVal, stackTrace := testhelper.PanicSafe(func() {
+	pi := testhelper.PanicSafe(func() {
 		cleanup = testhelper.MakeTempDir(tempDir, perms)
 	})
-	if panicked {
-		t.Log(string(string(stackTrace)))
+	if pi.Panicked {
+		t.Log(string(string(pi.Stack)))
 		t.Fatalf("The MakeTempDir function panicked unexpectedly: %s",
-			panicVal)
+			pi.PanicVal)
 	}
 
 	fi, err := os.Stat(tempDir)
@@ -36,18 +36,18 @@ func TestMakeTempDir(t *testing.T) {
 		t.Errorf("\t: %q has the wrong permissions", tempDir)
 	}
 
-	panicked, panicVal, _ = testhelper.PanicSafe(func() {
+	pi = testhelper.PanicSafe(func() {
 		testhelper.MakeTempDir(tempDir, perms)
 	})
-	if !panicked {
+	if !pi.Panicked {
 		t.Error(
 			"The MakeTempDir function should have panicked - the dir exists")
 	}
 
-	err, ok := panicVal.(*os.PathError)
+	err, ok := pi.PanicVal.(*os.PathError)
 	if !ok {
 		t.Errorf("Unexpected panic val when calling MakeTempDir twice: %s",
-			panicVal)
+			pi.PanicVal)
 	} else if !os.IsExist(err) {
 		t.Errorf("Unexpected PathError when calling MakeTempDir twice: %s",
 			err)
@@ -78,13 +78,13 @@ func TestTempChmod(t *testing.T) {
 
 	var cleanup func()
 
-	panicked, panicVal, stackTrace := testhelper.PanicSafe(func() {
+	pi := testhelper.PanicSafe(func() {
 		cleanup = testhelper.TempChmod(fName, targetPerms)
 	})
-	if panicked {
-		t.Log(string(stackTrace))
+	if pi.Panicked {
+		t.Log(string(pi.Stack))
 		t.Fatalf("The TempChmod function panicked unexpectedly: %s",
-			panicVal)
+			pi.PanicVal)
 	}
 
 	fi, err = os.Stat(fName)
@@ -113,18 +113,18 @@ func TestTempChmod(t *testing.T) {
 func TestTempChmodNoFile(t *testing.T) {
 	const fName = "testdata/nosuchfile"
 
-	panicked, panicVal, _ := testhelper.PanicSafe(func() {
+	pi := testhelper.PanicSafe(func() {
 		testhelper.TempChmod(fName, os.ModePerm)
 	})
-	if !panicked {
+	if !pi.Panicked {
 		t.Fatalf("The TempChmod function was expected to panic but didn't")
 	}
 
-	err, ok := panicVal.(*os.PathError)
+	err, ok := pi.PanicVal.(*os.PathError)
 	if !ok {
 		t.Errorf("Unexpected panic val when calling TempChmod"+
 			" with a non-existent file: %s",
-			panicVal)
+			pi.PanicVal)
 	} else if !os.IsNotExist(err) {
 		t.Errorf("Unexpected PathError when calling TempChmod"+
 			" with a non-existent file: %s",

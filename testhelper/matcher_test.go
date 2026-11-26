@@ -57,11 +57,8 @@ func TestAddDiff(t *testing.T) {
 					kind: kind,
 				}
 
-				panicked, panicVal, stack := PanicSafe(
-					func() {
-						m.addDiff(fd)
-					})
-				CheckExpPanic(t, panicked, panicVal, tc, stack)
+				pi := PanicSafe(func() { m.addDiff(fd) })
+				CheckExpPanic(t, pi, tc)
 			}
 
 			DiffInt(t,

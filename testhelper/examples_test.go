@@ -70,7 +70,9 @@ func ExampleExpErr() {
 }
 
 // ExampleExpPanic provides an example of how the [ExpPanic] type (and the
-// [ID] type) may be used in a Test... function.
+// [ID] type) may be used in a Test... function and how the [PanicSafe]
+// function can be used to gather the details of any panic into a [PanicInfo]
+// value suitable to be passed to the [CheckExpPanic] function.
 func ExampleExpPanic() {
 	testCases := []struct {
 		testhelper.ID
@@ -83,7 +85,7 @@ func ExampleExpPanic() {
 		},
 		{
 			ID:       testhelper.MkID("panic expected"),
-			ExpPanic: testhelper.MkExpPanic("v (", ") is not equal to 1"),
+			ExpPanic: testhelper.MkExpPanic("the value is not equal to 1"),
 			v:        2,
 		},
 	}
@@ -92,7 +94,7 @@ func ExampleExpPanic() {
 	// be some external function
 	panicker := func(v int) {
 		if v != 1 {
-			panic(fmt.Sprintf("v (%d) is not equal to 1", v))
+			panic("the value is not equal to 1")
 		}
 	}
 
@@ -101,26 +103,25 @@ func ExampleExpPanic() {
 	t := &testhelper.MockT{}
 
 	for _, tc := range testCases {
-		panicked, panicVal, stackTrace := testhelper.PanicSafe(
-			func() { panicker(tc.v) },
-		)
+		pi := testhelper.PanicSafe(func() { panicker(tc.v) })
 
-		testhelper.CheckExpPanic(t, panicked, panicVal, tc, stackTrace)
+		testhelper.CheckExpPanic(t, pi, tc)
 
 		t.ResetMock() // only needed for the mock tester
 	}
 }
 
-// ExamplePanicSafe demonstrates how the PanicSafe function may be used. Note
-// that the third return value, the stack trace, is not used here.
+// ExamplePanicSafe demonstrates how the PanicSafe function may be used.
 func ExamplePanicSafe() {
-	panicked, panicVal, _ := testhelper.PanicSafe(
-		func() {
-			panic("As expected")
-		})
-	fmt.Println("Panicked:", panicked)
-	fmt.Println("PanicVal:", panicVal)
+	pi := testhelper.PanicSafe(func() { panic("As expected") })
+	fmt.Println("Panicked:", pi.Panicked)
+	fmt.Println("PanicVal:", pi.PanicVal)
+
+	pi = testhelper.PanicSafe(func() {})
+	fmt.Println("Panicked:", pi.Panicked)
+
 	// Output:
 	// Panicked: true
 	// PanicVal: As expected
+	// Panicked: false
 }
